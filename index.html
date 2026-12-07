@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activités du groupe</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; padding: 16px; }
+    .app { max-width: 480px; margin: 0 auto; }
+    h1 { font-size: 1.35rem; margin: 0 0 12px; }
+    .status { font-size: 0.85rem; color: #4b5563; margin-bottom: 14px; }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; }
+    .card-meta { font-size: 0.9rem; color: #374151; margin-bottom: 6px; }
+    .card-desc { font-size: 0.9rem; color: #6b7280; margin: 0; }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Prochaines activités</h1>
+    <div id="status" class="status">Connexion à Supabase...</div>
+    <div id="liste-evenements"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://vqhlbxuagzgkopzqyvcc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_QhH_7_OcqF5SDpHn2Qi6TA_uyQPhqhd";
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const listeEl = document.getElementById("liste-evenements");
+    const statusEl = document.getElementById("status");
+
+    async function chargerEvenementsFuturs() {
+      const maintenant = new Date().toISOString();
+
+      const { data, error } = await supabaseClient
+        .from("evenements")
+        .select("id, titre, date_debut, lieu, description")
+        .gte("date_debut", maintenant)
+        .order("date_debut", { ascending: true });
+
+      if (error) {
+        statusEl.textContent = "Erreur de chargement : " + error.message;
+        return;
+      }
+
+      statusEl.textContent = data.length + " activité(s) à venir";
+      listeEl.innerHTML = "";
+
+      if (data.length === 0) {
+        listeEl.innerHTML = '<div class="card"><p class="card-desc">Aucune activité future programmée pour le moment.</p></div>';
+        return;
+      }
+
+      data.forEach((ev) => {
+        const dateFormatee = new Date(ev.date_debut).toLocaleString("fr-FR", {
+          dateStyle: "full",
+          timeStyle: "short"
+        });
+
+        const carte = document.createElement("div");
+        carte.className = "card";
+        carte.innerHTML = `
+          <span class="badge">À venir</span>
+          <div class="card-title">${ev.titre}</div>
+          <div class="card-meta">📅 ${dateFormatee}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
+          <p class="card-desc">${ev.description || ""}</p>
+        `;
+        listeEl.appendChild(carte);
+      });
+    }
+
+    chargerEvenementsFuturs();
+  </script>
+</body>
+</html>
