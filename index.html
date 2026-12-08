@@ -1,20 +1,43 @@
 <!DOCTYPE html>
 <html lang="fr">
-<link rel="manifest" href="./manifest.json" />
-<link rel="icon" type="image/png" href="./icon-512.png" />
-<link rel="apple-touch-icon" href="./icon-512.png" />
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Activités du groupe</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #111827; padding: 16px; }
     .app { max-width: 480px; margin: 0 auto; }
     h1 { font-size: 1.35rem; margin: 0 0 12px; }
+    h2 { font-size: 1.1rem; margin: 0 0 6px; }
+    h3 { font-size: 1rem; margin: 0 0 6px; }
     .status { font-size: 0.85rem; color: #4b5563; margin-bottom: 14px; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #d1d5db;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: #0369a1;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
     .card {
       background: #ffffff;
       border-radius: 12px;
@@ -35,13 +58,48 @@
       border-radius: 999px;
       margin-bottom: 8px;
     }
+    .card-sondage {
+      margin-top: 16px;
+      padding: 12px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <h1>Prochaines activités</h1>
     <div id="status" class="status">Connexion à Supabase...</div>
-    <div id="liste-evenements"></div>
+
+    <nav class="tabs" role="tablist" aria-label="Sections de l'application">
+      <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
+      <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
+      <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
+    </nav>
+
+    <section id="tab-principal" class="tab-panel active">
+      <h2>Informations du groupe</h2>
+      <p>Consultation en lecture seule des annonces et activités à venir.</p>
+      <div id="liste-evenements"></div>
+
+      <div id="zone-sondages" class="card-sondage">
+        <h3>Sondages</h3>
+        <p>Les sondages du groupe apparaîtront ici prochainement.</p>
+      </div>
+    </section>
+
+    <section id="tab-keyuser" class="tab-panel" style="display: none;">
+      <h2>Espace KeyUser</h2>
+      <p>Gestion des événements qui vous sont assignés et suivi des participations.</p>
+      <div id="keyuser-contenu"></div>
+    </section>
+
+    <section id="tab-admin" class="tab-panel" style="display: none;">
+      <h2>Espace Administrateur</h2>
+      <p>Gestion des membres, des rôles et des affectations par événement.</p>
+      <div id="admin-contenu"></div>
+    </section>
   </div>
 
   <script>
@@ -51,6 +109,43 @@
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const listeEl = document.getElementById("liste-evenements");
     const statusEl = document.getElementById("status");
+
+    // Rôle temporaire pour tester l'affichage :
+    // "lecture_seule" | "keyuser" | "administrateur"
+    let roleUtilisateur = "lecture_seule";
+
+    function appliquerDroitsOnglets(role) {
+      const btnKeyUser = document.querySelector('.tab-btn[data-tab="keyuser"]');
+      const btnAdmin = document.querySelector('.tab-btn[data-tab="admin"]');
+
+      btnKeyUser.style.display = (role === "keyuser" || role === "administrateur") ? "inline-block" : "none";
+      btnAdmin.style.display = (role === "administrateur") ? "inline-block" : "none";
+
+      const ongletActif = document.querySelector('.tab-btn.active');
+      if (ongletActif && ongletActif.style.display === "none") {
+        ouvrirOnglet("principal");
+      }
+    }
+
+    function ouvrirOnglet(nomOnglet) {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === nomOnglet);
+      });
+
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        const estCible = panel.id === `tab-${nomOnglet}`;
+        panel.style.display = estCible ? "block" : "none";
+        panel.classList.toggle("active", estCible);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.style.display !== "none") {
+          ouvrirOnglet(btn.dataset.tab);
+        }
+      });
+    });
 
     async function chargerEvenementsFuturs() {
       const maintenant = new Date().toISOString();
@@ -92,36 +187,9 @@
       });
     }
 
+    appliquerDroitsOnglets(roleUtilisateur);
+    ouvrirOnglet("principal");
     chargerEvenementsFuturs();
   </script>
-<nav class="tabs" role="tablist" aria-label="Sections de l'application">
-  <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
-  <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
-  <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
-</nav>
-
-<section id="tab-principal" class="tab-panel active">
-  <h2>Informations du groupe</h2>
-  <p>Consultation en lecture seule des annonces et activités à venir.</p>
-  <div id="liste-evenements"></div>
-
-  <div id="zone-sondages" class="card-sondage">
-    <h3>Sondages</h3>
-    <p>Les sondages du groupe apparaîtront ici prochainement.</p>
-  </div>
-</section>
-
-<section id="tab-keyuser" class="tab-panel" style="display: none;">
-  <h2>Espace KeyUser</h2>
-  <p>Gestion des événements qui vous sont assignés et suivi des participations.</p>
-  <div id="keyuser-contenu"></div>
-</section>
-
-<section id="tab-admin" class="tab-panel" style="display: none;">
-  <h2>Espace Administrateur</h2>
-  <p>Gestion des membres, des rôles et des affectations par événement.</p>
-  <div id="admin-contenu"></div>
-</section>
-
 </body>
 </html>
