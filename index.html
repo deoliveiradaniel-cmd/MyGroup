@@ -175,7 +175,6 @@
     <h1>Activités du groupe</h1>
     <div id="status" class="status">Vérification de la session...</div>
 
-    <!-- Formulaire de connexion (affiché si non connecté) -->
     <form id="login-box" class="auth-form" style="display: none;">
       <h2>Connexion</h2>
       <p class="status">Connectez-vous avec votre adresse e-mail et votre mot de passe.</p>
@@ -190,7 +189,6 @@
       <button type="submit" class="btn-primary">Se connecter</button>
     </form>
 
-    <!-- Application principale (affichée une fois connecté) -->
     <div id="app-content" style="display: none;">
       <div class="auth-bar">
         <span id="user-info">Connecté</span>
@@ -251,7 +249,6 @@
     const membresListeEl = document.getElementById("admin-membres-liste");
     const membresStatusEl = document.getElementById("admin-membres-status");
 
-    // Rôles dans membres_groupe : "read_only" | "sub_admin" | "admin"
     let roleUtilisateur = "read_only";
 
     function appliquerDroitsOnglets(role) {
@@ -310,4 +307,153 @@
       }
 
       data.forEach((ev) => {
-        const dateFormatee = new Date(ev.date_debut).toLocaleString("fr-FR
+        const dateFormatee = new Date(ev.date_debut).toLocaleString("fr-FR", {
+          dateStyle: "full",
+          timeStyle: "short"
+        });
+
+        const carte = document.createElement("div");
+        carte.className = "card";
+        carte.innerHTML = `
+          <span class="badge">À venir</span>
+          <div class="card-title">${ev.titre}</div>
+          <div class="card-meta">📅 ${dateFormatee}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
+          <p class="card-desc">${ev.description || ""}</p>
+        `;
+        listeEl.appendChild(carte);
+      });
+    }
+
+    async function chargerMembresAdmin() {
+      if (!membresListeEl) return;
+
+      const { data, error } = await supabaseClient
+        .from("membres_groupe")
+        .select("id, user_id, nom_affichage, famille, role")
+        .order("nom_affichage", { ascending: true });
+
+      if (error) {
+        membresStatusEl.textContent = "Erreur chargement membres : " + error.message;
+        return;
+      }
+
+      membresStatusEl.textContent = data.length + " membre(s) trouvé(s)";
+      membresListeEl.innerHTML = "";
+
+      data.forEach((membre) => {
+        const ligne = document.createElement("div");
+        ligne.className = "membre-row";
+
+        ligne.innerHTML = `
+          <div>
+            <div class="membre-nom">${membre.nom_affichage || "Membre"}</div>
+            <div class="membre-famille">${membre.famille || ""}</div>
+          </div>
+          <select class="role-select" data-id="${membre.id}" aria-label="Rôle de ${membre.nom_affichage || "membre"}">
+            <option value="read_only" ${membre.role === "read_only" ? "selected" : ""}>Lecture seule</option>
+            <option value="sub_admin" ${membre.role === "sub_admin" ? "selected" : ""}>KeyUser</option>
+            <option value="admin" ${membre.role === "admin" ? "selected" : ""}>Administrateur</option>
+          </select>
+        `;
+
+        const selectEl = ligne.querySelector("select");
+        selectEl.addEventListener("change", async (e) => {
+          const nouveauRole = e.target.value;
+          const membreId = e.target.dataset.id;
+
+          const { error: updateError } = await supabaseClient
+            .from("membres_groupe")
+            .update({ role: nouveauRole })
+            .eq("id", membreId);
+
+          if (updateError) {
+            membresStatusEl.textContent = "Erreur mise à jour rôle : " + updateError.message;
+          } else {
+            membresStatusEl.textContent = `Rôle mis à jour (${nouveauRole}) pour ${membre.nom_affichage || "le membre"}.`;
+          }
+        });
+
+        membresListeEl.appendChild(ligne);
+      });
+    }
+
+    async function initialiserSession(session) {
+      if (!session || !session.user) {
+        loginBoxEl.style.display = "block";
+        appContentEl.style.display = "none";
+        statusEl.textContent = "Veuillez vous connecter pour accéder à l'application.";
+        return;
+      }
+
+      loginBoxEl.style.display = "none";
+      appContentEl.style.display = "block";
+
+      const { data: membre, error } = await supabaseClient
+        .from("membres_groupe")
+        .select("nom_affichage, famille, role")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (error) {
+        statusEl.textContent = "Erreur lecture profil : " + error.message;
+        roleUtilisateur = "read_only";
+      } else if (membre && membre.role) {
+        roleUtilisateur = membre.role;
+      } else {
+        roleUtilisateur = "read_only";
+      }
+
+      const nomVisible = (membre && membre.nom_affichage) ? membre.nom_affichage : session.user.email;
+      userInfoEl.textContent = `${nomVisible} (${roleUtilisateur})`;
+
+      appliquerDroitsOnglets(roleUtilisateur);
+      ouvrirOnglet("principal");
+      await chargerEvenementsFuturs();
+
+      if (roleUtilisateur === "admin") {
+        await chargerMembresAdmin();
+      }
+    }
+
+    loginBoxEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      statusEl.textContent = "Connexion en cours...";
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        statusEl.textContent = "Échec de connexion : " + error.message;
+        return;
+      }
+
+      await initialiserSession(data.session);
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+      await initialiserSession(null);
+    });
+
+    (async () => {
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) {
+          console.error(error);
+        }
+        await initialiserSession(data ? data.session : null);
+      } catch (err) {
+        console.error(err);
+        loginBoxEl.style.display = "block";
+        appContentEl.style.display = "none";
+        statusEl.textContent = "Erreur d'initialisation : " + err.message;
+      }
+    })();
+  </script>
+</body>
+</html>
