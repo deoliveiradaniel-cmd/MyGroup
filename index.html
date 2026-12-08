@@ -94,5 +94,34 @@
 
     chargerEvenementsFuturs();
   </script>
+<nav class="tabs" role="tablist" aria-label="Sections de l'application">
+  <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
+  <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
+  <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
+</nav>
+
+<section id="tab-principal" class="tab-panel active">
+  <h2>Informations du groupe</h2>
+  <p>Consultation en lecture seule des annonces et activités à venir.</p>
+  <div id="liste-evenements"></div>
+
+  <div id="zone-sondages" class="card-sondage">
+    <h3>Sondages</h3>
+    <p>Les sondages du groupe apparaîtront ici prochainement.</p>
+  </div>
+</section>
+
+<section id="tab-keyuser" class="tab-panel" style="display: none;">
+  <h2>Espace KeyUser</h2>
+  <p>Gestion des événements qui vous sont assignés et suivi des participations.</p>
+  <div id="keyuser-contenu"></div>
+</section>
+
+<section id="tab-admin" class="tab-panel" style="display: none;">
+  <h2>Espace Administrateur</h2>
+  <p>Gestion des membres, des rôles et des affectations par événement.</p>
+  <div id="admin-contenu"></div>
+</section>
+
 </body>
 </html>
