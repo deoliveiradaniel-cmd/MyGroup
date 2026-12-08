@@ -394,13 +394,17 @@
         .eq("user_id", session.user.id)
         .maybeSingle();
 
+      console.log("Auth user id:", session.user.id);
+      console.log("Profil membre:", membre, "Erreur:", error);
+
       if (error) {
-        statusEl.textContent = "Erreur lecture profil : " + error.message;
+        statusEl.textContent = "Erreur profil : " + error.message;
         roleUtilisateur = "read_only";
-      } else if (membre && membre.role) {
-        roleUtilisateur = membre.role;
+      } else if (!membre) {
+        statusEl.textContent = "Aucun profil trouvé pour cet UID (" + session.user.id + ")";
+        roleUtilisateur = "read_only";
       } else {
-        roleUtilisateur = "read_only";
+        roleUtilisateur = membre.role || "read_only";
       }
 
       const nomVisible = (membre && membre.nom_affichage) ? membre.nom_affichage : session.user.email;
@@ -425,35 +429,3 @@
       const { data, error } = await supabaseClient.auth.signInWithPassword({
         email,
         password
-      });
-
-      if (error) {
-        statusEl.textContent = "Échec de connexion : " + error.message;
-        return;
-      }
-
-      await initialiserSession(data.session);
-    });
-
-    document.getElementById("btn-logout").addEventListener("click", async () => {
-      await supabaseClient.auth.signOut();
-      await initialiserSession(null);
-    });
-
-    (async () => {
-      try {
-        const { data, error } = await supabaseClient.auth.getSession();
-        if (error) {
-          console.error(error);
-        }
-        await initialiserSession(data ? data.session : null);
-      } catch (err) {
-        console.error(err);
-        loginBoxEl.style.display = "block";
-        appContentEl.style.display = "none";
-        statusEl.textContent = "Erreur d'initialisation : " + err.message;
-      }
-    })();
-  </script>
-</body>
-</html>
