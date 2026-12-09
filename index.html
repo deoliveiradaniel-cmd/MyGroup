@@ -548,7 +548,7 @@
     // Formulaires Admin
     document.getElementById("form-creer-evenement").addEventListener("submit", async (e) => {
       e.preventDefault();
-      await supabaseClient.from("evenements").insert({
+      const { error } = await supabaseClient.from("evenements").insert({
         titre: document.getElementById("ev-titre").value.trim(),
         date_debut: new Date(document.getElementById("ev-date").value).toISOString(),
         lieu: document.getElementById("ev-lieu").value.trim(),
@@ -556,6 +556,10 @@
         valide_par_admin: document.getElementById("ev-valide").checked,
         cree_par: utilisateurCourant.id
       });
+      if (error) {
+        alert("Erreur création événement : " + error.message);
+        return;
+      }
       e.target.reset();
       await chargerEvenementsFuturs();
       alert("Événement enregistré !");
@@ -563,17 +567,20 @@
 
     document.getElementById("form-creer-jour").addEventListener("submit", async (e) => {
       e.preventDefault();
-      await supabaseClient.from("jours_disponibilite").insert({
+      const { error } = await supabaseClient.from("jours_disponibilite").insert({
         date_jour: document.getElementById("jour-date").value,
         libelle: document.getElementById("jour-libelle").value.trim(),
         cree_par: utilisateurCourant.id
       });
+      if (error) {
+        alert("Erreur création jour : " + error.message);
+        return;
+      }
       e.target.reset();
       await chargerPageAdmin();
       await chargerPageKeyUser();
       alert("Jour ajouté pour les KeyUsers !");
     });
-
     document.getElementById("form-creer-sondage").addEventListener("submit", async (e) => {
       e.preventDefault();
       const question = document.getElementById("sondage-question").value.trim();
