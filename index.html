@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Activités du groupe</title>
+  <title>Mon Groupe</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./icon-512.png" />
@@ -11,226 +11,271 @@
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #111827; padding: 16px; }
-    .app { max-width: 480px; margin: 0 auto; }
-    h1 { font-size: 1.35rem; margin: 0 0 8px; }
-    h2 { font-size: 1.1rem; margin: 0 0 6px; }
-    h3 { font-size: 1rem; margin: 0 0 6px; }
+    .app { max-width: 540px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; color: #0f172a; }
+    h2 { font-size: 1.12rem; margin: 0 0 8px; }
+    h3 { font-size: 0.98rem; margin: 0 0 6px; }
     .status { font-size: 0.85rem; color: #4b5563; margin-bottom: 12px; }
 
     .auth-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      background: #ffffff;
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-      font-size: 0.88rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #ffffff; padding: 10px 12px; border-radius: 10px;
+      margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 0.88rem;
     }
-    .auth-form {
-      background: #ffffff;
-      padding: 16px;
-      border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-      margin-bottom: 16px;
+    .card, .auth-form {
+      background: #ffffff; border-radius: 12px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 12px;
-    }
-    .field label {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #374151;
-    }
-    .field input {
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.95rem;
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 0.84rem; font-weight: 600; color: #374151; }
+    .field input, .field textarea, .field select {
+      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.93rem;
     }
     .btn-primary {
-      width: 100%;
-      padding: 10px 14px;
-      border: none;
-      border-radius: 8px;
-      background: #0369a1;
-      color: #ffffff;
-      font-weight: 600;
-      font-size: 0.95rem;
-      cursor: pointer;
+      width: 100%; padding: 10px 14px; border: none; border-radius: 8px;
+      background: #0369a1; color: #ffffff; font-weight: 600; font-size: 0.94rem; cursor: pointer;
     }
     .btn-secondary {
-      padding: 6px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #f8fafc;
-      color: #111827;
-      font-weight: 600;
-      font-size: 0.82rem;
-      cursor: pointer;
+      padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+      background: #f8fafc; color: #111827; font-weight: 600; font-size: 0.82rem; cursor: pointer;
     }
-
+    .btn-link {
+      background: none; border: none; color: #0369a1; font-weight: 600;
+      cursor: pointer; padding: 8px 0 0; font-size: 0.88rem; text-decoration: underline;
+    }
     .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid #d1d5db;
-      padding-bottom: 8px;
+      display: flex; gap: 8px; margin-bottom: 16px;
+      border-bottom: 1px solid #d1d5db; padding-bottom: 8px; flex-wrap: wrap;
     }
     .tab-btn {
-      padding: 8px 14px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
+      padding: 8px 14px; border: 1px solid #cbd5e1; background: #ffffff;
+      border-radius: 8px; cursor: pointer; font-weight: 600;
     }
-    .tab-btn.active {
-      background: #0369a1;
-      color: #ffffff;
-      border-color: #0369a1;
-    }
+    .tab-btn.active { background: #0369a1; color: #ffffff; border-color: #0369a1; }
 
-    .card {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-    }
-    .card-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; }
-    .card-meta { font-size: 0.9rem; color: #374151; margin-bottom: 6px; }
-    .card-desc { font-size: 0.9rem; color: #6b7280; margin: 0; }
     .badge {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      background: #e0f2fe;
-      color: #0369a1;
-      padding: 3px 8px;
-      border-radius: 999px;
-      margin-bottom: 8px;
+      display: inline-block; font-size: 0.74rem; font-weight: 600;
+      background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 999px; margin-bottom: 6px;
     }
-    .card-sondage {
-      margin-top: 16px;
-      padding: 12px;
-      border: 1px dashed #94a3b8;
-      border-radius: 8px;
-      background: #f8fafc;
-    }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-ok { background: #dcfce7; color: #166534; }
 
     .expander-box {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      margin-top: 12px;
-      overflow: hidden;
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px;
+      margin-bottom: 12px; overflow: hidden;
     }
     .expander-summary {
-      padding: 12px 14px;
-      font-weight: 700;
-      cursor: pointer;
-      background: #f8fafc;
-      list-style: none;
+      padding: 12px 14px; font-weight: 700; cursor: pointer; background: #f8fafc;
     }
-    .expander-body {
-      padding: 12px 14px;
-      border-top: 1px solid #e2e8f0;
+    .expander-body { padding: 12px 14px; border-top: 1px solid #e2e8f0; }
+
+    .row-item {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9;
     }
-    .membre-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid #f1f5f9;
+    .row-item:last-child { border-bottom: none; }
+    .vote-option {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+      margin-top: 6px; cursor: pointer; background: #f8fafc;
     }
-    .membre-row:last-child {
-      border-bottom: none;
-    }
-    .membre-nom {
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
-    .membre-famille {
-      font-size: 0.8rem;
-      color: #6b7280;
-    }
-    .role-select {
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      font-size: 0.88rem;
+    .vote-option.selected { border-color: #0369a1; background: #e0f2fe; font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .notif-banner {
+      background: #eff6ff; border-left: 4px solid #0369a1; padding: 10px 12px;
+      border-radius: 8px; margin-bottom: 10px; font-size: 0.88rem;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <h1>Activités du groupe</h1>
+    <h1>Mon Groupe</h1>
     <div id="status" class="status">Vérification de la session...</div>
 
-    <form id="login-box" class="auth-form" style="display: none;">
-      <h2>Connexion</h2>
-      <p class="status">Connectez-vous avec votre adresse e-mail et votre mot de passe.</p>
-      <div class="field">
-        <label for="login-email">Adresse e-mail</label>
-        <input id="login-email" type="email" autocomplete="email" required />
-      </div>
-      <div class="field">
-        <label for="login-password">Mot de passe</label>
-        <input id="login-password" type="password" autocomplete="current-password" required />
-      </div>
-      <button type="submit" class="btn-primary">Se connecter</button>
-    </form>
+    <!-- ÉCRAN CONNEXION / PREMIÈRE INSCRIPTION -->
+    <div id="auth-container" style="display: none;">
+      <form id="login-box" class="auth-form">
+        <h2>Connexion</h2>
+        <div class="field">
+          <label for="login-email">Adresse e-mail</label>
+          <input id="login-email" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Mot de passe</label>
+          <input id="login-password" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn-primary">Se connecter</button>
+        <button type="button" id="btn-show-signup" class="btn-link">Première connexion ? Demander la création d'un compte</button>
+      </form>
 
+      <form id="signup-box" class="auth-form" style="display: none;">
+        <h2>Demande de création de compte</h2>
+        <p class="status">Votre demande sera envoyée à l'administrateur pour validation.</p>
+        <div class="field">
+          <label for="signup-nom">Nom et prénom</label>
+          <input id="signup-nom" type="text" placeholder="Ex : DUPONT Jean" required />
+        </div>
+        <div class="field">
+          <label for="signup-famille">Famille (optionnel)</label>
+          <input id="signup-famille" type="text" placeholder="Ex : Famille Dupont" />
+        </div>
+        <div class="field">
+          <label for="signup-email">Adresse e-mail</label>
+          <input id="signup-email" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="signup-password">Mot de passe personnel (6 caractères min.)</label>
+          <input id="signup-password" type="password" minlength="6" autocomplete="new-password" required />
+        </div>
+        <button type="submit" class="btn-primary">Envoyer ma demande</button>
+        <button type="button" id="btn-show-login" class="btn-link">J'ai déjà un compte validé : se connecter</button>
+      </form>
+    </div>
+
+    <!-- ÉCRAN EN ATTENTE DE VALIDATION ADMIN -->
+    <div id="pending-box" class="card" style="display: none;">
+      <span class="badge badge-warn">En attente de validation</span>
+      <h2>Compte en cours de vérification</h2>
+      <p class="status">Votre demande a bien été transmise à l'administrateur. Dès qu'il l'aura validée, vous pourrez accéder à <strong>Mon Groupe</strong> avec votre e-mail et votre mot de passe.</p>
+      <button type="button" id="btn-logout-pending" class="btn-secondary">Se déconnecter</button>
+    </div>
+
+    <!-- APPLICATION PRINCIPALE (MEMBRES VALIDÉS) -->
     <div id="app-content" style="display: none;">
       <div class="auth-bar">
         <span id="user-info">Connecté</span>
         <button type="button" id="btn-logout" class="btn-secondary">Déconnexion</button>
       </div>
 
-      <nav class="tabs" role="tablist" aria-label="Sections de l'application">
+      <nav class="tabs" role="tablist">
         <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
         <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
         <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
       </nav>
 
-      <section id="tab-principal" class="tab-panel active">
-        <h2>Informations du groupe</h2>
-        <p>Consultation en lecture seule des annonces et activités à venir.</p>
+      <!-- ONGLET 1 : PRINCIPAL (read_only, sub_admin, admin) -->
+      <section id="tab-principal" class="tab-panel">
+        <div id="zone-notifications"></div>
+
+        <h2>Événements à venir</h2>
         <div id="liste-evenements"></div>
 
-        <div id="zone-sondages" class="card-sondage">
-          <h3>Sondages</h3>
-          <p>Les sondages du groupe apparaîtront ici prochainement.</p>
-        </div>
+        <h2>Sondages</h2>
+        <div id="liste-sondages"></div>
       </section>
 
+      <!-- ONGLET 2 : KEYUSER (sub_admin et admin) -->
       <section id="tab-keyuser" class="tab-panel" style="display: none;">
-        <h2>Espace KeyUser</h2>
-        <p>Gestion des événements qui vous sont assignés et suivi des participations.</p>
-        <div id="keyuser-contenu"></div>
+        <h2>Mes disponibilités et accueil</h2>
+        <p class="status">Indiquez pour chaque date proposée par l'administrateur si vous êtes présent et si vous pouvez accueillir un événement dans votre foyer.</p>
+        <div id="keyuser-jours-liste"></div>
       </section>
 
+      <!-- ONGLET 3 : ADMINISTRATEUR (admin uniquement) -->
       <section id="tab-admin" class="tab-panel" style="display: none;">
         <h2>Espace Administrateur</h2>
-        <p>Gestion des membres, des rôles et des affectations par événement.</p>
 
+        <!-- 1. Validation des comptes et rôles -->
         <details class="expander-box" open>
-          <summary class="expander-summary">Gestion des rôles des membres</summary>
+          <summary class="expander-summary">1. Validation des comptes et rôles</summary>
           <div class="expander-body">
-            <div id="admin-membres-status" class="status">Chargement des membres...</div>
+            <div id="admin-membres-status" class="status">Chargement...</div>
             <div id="admin-membres-liste"></div>
           </div>
         </details>
 
-        <div id="admin-contenu"></div>
+        <!-- 2. Créer un événement -->
+        <details class="expander-box">
+          <summary class="expander-summary">2. Créer et publier un événement</summary>
+          <div class="expander-body">
+            <form id="form-creer-evenement">
+              <div class="field">
+                <label>Titre de l'événement</label>
+                <input id="ev-titre" type="text" required />
+              </div>
+              <div class="field">
+                <label>Date et heure</label>
+                <input id="ev-date" type="datetime-local" required />
+              </div>
+              <div class="field">
+                <label>Lieu</label>
+                <input id="ev-lieu" type="text" />
+              </div>
+              <div class="field">
+                <label>Description</label>
+                <textarea id="ev-desc" rows="2"></textarea>
+              </div>
+              <div class="field">
+                <label><input id="ev-valide" type="checkbox" checked /> Publier immédiatement (validé pour Principal)</label>
+              </div>
+              <button type="submit" class="btn-primary">Enregistrer l'événement</button>
+            </form>
+            <div id="admin-evenements-liste" style="margin-top: 12px;"></div>
+          </div>
+        </details>
+
+        <!-- 3. Jours pour KeyUser (sub_admin) -->
+        <details class="expander-box">
+          <summary class="expander-summary">3. Jours proposés aux KeyUsers & réponses</summary>
+          <div class="expander-body">
+            <form id="form-creer-jour">
+              <div class="field">
+                <label>Date proposée</label>
+                <input id="jour-date" type="date" required />
+              </div>
+              <div class="field">
+                <label>Libellé (ex : Samedi midi, Week-end...)</label>
+                <input id="jour-libelle" type="text" />
+              </div>
+              <button type="submit" class="btn-primary">Ajouter ce jour</button>
+            </form>
+            <div id="admin-dispos-synthese" style="margin-top: 12px;"></div>
+          </div>
+        </details>
+
+        <!-- 4. Créer un sondage -->
+        <details class="expander-box">
+          <summary class="expander-summary">4. Créer un sondage (Page Principal)</summary>
+          <div class="expander-body">
+            <form id="form-creer-sondage">
+              <div class="field">
+                <label>Question du sondage</label>
+                <input id="sondage-question" type="text" required />
+              </div>
+              <div class="field">
+                <label>Options (séparées par des virgules)</label>
+                <input id="sondage-options" type="text" placeholder="Ex : Samedi, Dimanche, Les deux" required />
+              </div>
+              <button type="submit" class="btn-primary">Publier le sondage</button>
+            </form>
+          </div>
+        </details>
+
+        <!-- 5. Envoyer une notification -->
+        <details class="expander-box">
+          <summary class="expander-summary">5. Envoyer une notification aux membres</summary>
+          <div class="expander-body">
+            <form id="form-envoyer-notif">
+              <div class="field">
+                <label>Titre de la notification</label>
+                <input id="notif-titre" type="text" required />
+              </div>
+              <div class="field">
+                <label>Message</label>
+                <textarea id="notif-message" rows="2" required></textarea>
+              </div>
+              <div class="field">
+                <label>Destinataires</label>
+                <select id="notif-cible">
+                  <option value="tous">Tous les membres validés</option>
+                  <option value="sub_admin">KeyUsers et Administrateurs</option>
+                  <option value="admin">Administrateurs uniquement</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary">Envoyer la notification</button>
+            </form>
+          </div>
+        </details>
       </section>
     </div>
   </div>
@@ -238,221 +283,437 @@
   <script>
     const SUPABASE_URL = "https://vqhlbxuagzgkopzqyvcc.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_QhH_7_OcqF5SDpHn2Qi6TA_uyQPhqhd";
-
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const statusEl = document.getElementById("status");
+    const authContainerEl = document.getElementById("auth-container");
     const loginBoxEl = document.getElementById("login-box");
+    const signupBoxEl = document.getElementById("signup-box");
+    const pendingBoxEl = document.getElementById("pending-box");
     const appContentEl = document.getElementById("app-content");
     const userInfoEl = document.getElementById("user-info");
-    const listeEl = document.getElementById("liste-evenements");
-    const membresListeEl = document.getElementById("admin-membres-liste");
-    const membresStatusEl = document.getElementById("admin-membres-status");
 
+    let utilisateurCourant = null;
     let roleUtilisateur = "read_only";
 
+    // Bascule Connexion / Demande de création de compte
+    document.getElementById("btn-show-signup").addEventListener("click", () => {
+      loginBoxEl.style.display = "none";
+      signupBoxEl.style.display = "block";
+    });
+    document.getElementById("btn-show-login").addEventListener("click", () => {
+      signupBoxEl.style.display = "none";
+      loginBoxEl.style.display = "block";
+    });
+
     function appliquerDroitsOnglets(role) {
-      const btnKeyUser = document.querySelector('.tab-btn[data-tab="keyuser"]');
-      const btnAdmin = document.querySelector('.tab-btn[data-tab="admin"]');
-
-      btnKeyUser.style.display = (role === "sub_admin" || role === "admin") ? "inline-block" : "none";
-      btnAdmin.style.display = (role === "admin") ? "inline-block" : "none";
-
-      const ongletActif = document.querySelector('.tab-btn.active');
-      if (ongletActif && ongletActif.style.display === "none") {
-        ouvrirOnglet("principal");
-      }
+      document.querySelector('.tab-btn[data-tab="keyuser"]').style.display =
+        (role === "sub_admin" || role === "admin") ? "inline-block" : "none";
+      document.querySelector('.tab-btn[data-tab="admin"]').style.display =
+        (role === "admin") ? "inline-block" : "none";
     }
 
-    function ouvrirOnglet(nomOnglet) {
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tab === nomOnglet);
-      });
-
-      document.querySelectorAll(".tab-panel").forEach((panel) => {
-        const estCible = panel.id === `tab-${nomOnglet}`;
-        panel.style.display = estCible ? "block" : "none";
-        panel.classList.toggle("active", estCible);
+    function ouvrirOnglet(nom) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === nom));
+      document.querySelectorAll(".tab-panel").forEach((p) => {
+        p.style.display = (p.id === `tab-${nom}`) ? "block" : "none";
       });
     }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (btn.style.display !== "none") {
-          ouvrirOnglet(btn.dataset.tab);
-        }
-      });
+      btn.addEventListener("click", () => ouvrirOnglet(btn.dataset.tab));
     });
 
+    // --- CHARGEMENT PAGE PRINCIPAL ---
+    async function chargerNotifications() {
+      const zone = document.getElementById("zone-notifications");
+      const { data } = await supabaseClient
+        .from("notifications")
+        .select("id, titre, message, created_at")
+        .order("created_at", { ascending: false })
+        .limit(3);
+
+      zone.innerHTML = "";
+      (data || []).forEach((n) => {
+        const div = document.createElement("div");
+        div.className = "notif-banner";
+        div.innerHTML = `<strong>🔔 ${n.titre}</strong><br>${n.message}`;
+        zone.appendChild(div);
+      });
+    }
+
     async function chargerEvenementsFuturs() {
+      const listeEl = document.getElementById("liste-evenements");
       const maintenant = new Date().toISOString();
 
       const { data, error } = await supabaseClient
         .from("evenements")
-        .select("id, titre, date_debut, lieu, description")
+        .select("id, titre, date_debut, lieu, description, valide_par_admin")
+        .eq("valide_par_admin", true)
         .gte("date_debut", maintenant)
         .order("date_debut", { ascending: true });
 
       if (error) {
-        statusEl.textContent = "Erreur chargement activités : " + error.message;
+        statusEl.textContent = "Erreur événements : " + error.message;
         return;
       }
 
-      statusEl.textContent = data.length + " activité(s) à venir";
-      listeEl.innerHTML = "";
-
-      if (data.length === 0) {
-        listeEl.innerHTML = '<div class="card"><p class="card-desc">Aucune activité future programmée pour le moment.</p></div>';
-        return;
-      }
+      statusEl.textContent = `${data.length} événement(s) à venir`;
+      listeEl.innerHTML = data.length === 0
+        ? '<div class="card"><p class="status">Aucun événement validé à venir.</p></div>'
+        : "";
 
       data.forEach((ev) => {
-        const dateFormatee = new Date(ev.date_debut).toLocaleString("fr-FR", {
-          dateStyle: "full",
-          timeStyle: "short"
-        });
-
-        const carte = document.createElement("div");
-        carte.className = "card";
-        carte.innerHTML = `
-          <span class="badge">À venir</span>
-          <div class="card-title">${ev.titre}</div>
-          <div class="card-meta">📅 ${dateFormatee}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
-          <p class="card-desc">${ev.description || ""}</p>
+        const dateStr = new Date(ev.date_debut).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <span class="badge badge-ok">Validé</span>
+          <h3>${ev.titre}</h3>
+          <div class="status">📅 ${dateStr}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
+          <p style="margin:0;font-size:0.9rem;">${ev.description || ""}</p>
         `;
-        listeEl.appendChild(carte);
+        listeEl.appendChild(card);
       });
     }
 
-    async function chargerMembresAdmin() {
-      if (!membresListeEl) return;
+    async function chargerSondages() {
+      const conteneur = document.getElementById("liste-sondages");
+      const { data: sondages } = await supabaseClient
+        .from("sondages")
+        .select("id, question, options_sondage(id, libelle), reponses_sondage(option_id, user_id)")
+        .eq("actif", true)
+        .order("created_at", { ascending: false });
 
-      const { data, error } = await supabaseClient
-        .from("membres_groupe")
-        .select("id, user_id, nom_affichage, famille, role")
-        .order("nom_affichage", { ascending: true });
+      conteneur.innerHTML = (!sondages || sondages.length === 0)
+        ? '<div class="card"><p class="status">Aucun sondage actif.</p></div>'
+        : "";
 
-      if (error) {
-        membresStatusEl.textContent = "Erreur chargement membres : " + error.message;
-        return;
-      }
+      (sondages || []).forEach((s) => {
+        const monVote = (s.reponses_sondage || []).find((r) => r.user_id === utilisateurCourant.id);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<h3>📊 ${s.question}</h3>`;
 
-      membresStatusEl.textContent = data.length + " membre(s) trouvé(s)";
-      membresListeEl.innerHTML = "";
+        (s.options_sondage || []).forEach((opt) => {
+          const nbVotes = (s.reponses_sondage || []).filter((r) => r.option_id === opt.id).length;
+          const estMonChoix = monVote && monVote.option_id === opt.id;
 
-      data.forEach((membre) => {
-        const ligne = document.createElement("div");
-        ligne.className = "membre-row";
+          const btnOpt = document.createElement("div");
+          btnOpt.className = "vote-option" + (estMonChoix ? " selected" : "");
+          btnOpt.innerHTML = `<span>${estMonChoix ? "✅ " : ""}${opt.libelle}</span><span>${nbVotes} vote(s)</span>`;
+          btnOpt.addEventListener("click", async () => {
+            await supabaseClient.from("reponses_sondage").upsert(
+              { sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id },
+              { onConflict: "sondage_id,user_id" }
+            );
+            await chargerSondages();
+          });
+          card.appendChild(btnOpt);
+        });
 
-        ligne.innerHTML = `
-          <div>
-            <div class="membre-nom">${membre.nom_affichage || "Membre"}</div>
-            <div class="membre-famille">${membre.famille || ""}</div>
+        conteneur.appendChild(card);
+      });
+    }
+
+    // --- CHARGEMENT PAGE KEYUSER (sub_admin) ---
+    async function chargerPageKeyUser() {
+      const conteneur = document.getElementById("keyuser-jours-liste");
+      const { data: jours } = await supabaseClient
+        .from("jours_disponibilite")
+        .select("id, date_jour, libelle")
+        .order("date_jour", { ascending: true });
+
+      const { data: mesDispos } = await supabaseClient
+        .from("disponibilites_sub_admin")
+        .select("jour_id, presence, accueil_foyer")
+        .eq("user_id", utilisateurCourant.id);
+
+      conteneur.innerHTML = (!jours || jours.length === 0)
+        ? '<div class="card"><p class="status">Aucune date proposée par l\'administrateur.</p></div>'
+        : "";
+
+      (jours || []).forEach((j) => {
+        const existant = (mesDispos || []).find((d) => d.jour_id === j.id) || { presence: "peut_etre", accueil_foyer: "peut_etre" };
+        const dateFr = new Date(j.date_jour + "T00:00:00").toLocaleDateString("fr-FR", { dateStyle: "full" });
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label>Présent ce jour ?</label>
+              <select class="sel-presence">
+                <option value="oui" ${existant.presence === "oui" ? "selected" : ""}>Oui</option>
+                <option value="non" ${existant.presence === "non" ? "selected" : ""}>Non</option>
+                <option value="peut_etre" ${existant.presence === "peut_etre" ? "selected" : ""}>Peut-être</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Accueil dans mon foyer ?</label>
+              <select class="sel-accueil">
+                <option value="oui" ${existant.accueil_foyer === "oui" ? "selected" : ""}>Oui</option>
+                <option value="non" ${existant.accueil_foyer === "non" ? "selected" : ""}>Non</option>
+                <option value="peut_etre" ${existant.accueil_foyer === "peut_etre" ? "selected" : ""}>Peut-être</option>
+              </select>
+            </div>
           </div>
-          <select class="role-select" data-id="${membre.id}" aria-label="Rôle de ${membre.nom_affichage || "membre"}">
-            <option value="read_only" ${membre.role === "read_only" ? "selected" : ""}>Lecture seule</option>
-            <option value="sub_admin" ${membre.role === "sub_admin" ? "selected" : ""}>KeyUser</option>
-            <option value="admin" ${membre.role === "admin" ? "selected" : ""}>Administrateur</option>
-          </select>
+          <div class="status save-msg" style="margin:4px 0 0;"></div>
         `;
 
-        const selectEl = ligne.querySelector("select");
-        selectEl.addEventListener("change", async (e) => {
-          const nouveauRole = e.target.value;
-          const membreId = e.target.dataset.id;
+        const selP = card.querySelector(".sel-presence");
+        const selA = card.querySelector(".sel-accueil");
+        const msg = card.querySelector(".save-msg");
 
-          const { error: updateError } = await supabaseClient
-            .from("membres_groupe")
-            .update({ role: nouveauRole })
-            .eq("id", membreId);
+        const sauvegarderDispo = async () => {
+          const { error } = await supabaseClient.from("disponibilites_sub_admin").upsert(
+            { jour_id: j.id, user_id: utilisateurCourant.id, presence: selP.value, accueil_foyer: selA.value, updated_at: new Date().toISOString() },
+            { onConflict: "jour_id,user_id" }
+          );
+          msg.textContent = error ? "Erreur : " + error.message : "Enregistré ✓";
+        };
 
-          if (updateError) {
-            membresStatusEl.textContent = "Erreur mise à jour rôle : " + updateError.message;
-          } else {
-            membresStatusEl.textContent = `Rôle mis à jour (${nouveauRole}) pour ${membre.nom_affichage || "le membre"}.`;
-          }
-        });
-
-        membresListeEl.appendChild(ligne);
+        selP.addEventListener("change", sauvegarderDispo);
+        selA.addEventListener("change", sauvegarderDispo);
+        conteneur.appendChild(card);
       });
     }
 
+    // --- CHARGEMENT PAGE ADMINISTRATEUR ---
+    async function chargerPageAdmin() {
+      // 1. Membres & validation
+      const listeM = document.getElementById("admin-membres-liste");
+      const statusM = document.getElementById("admin-membres-status");
+      const { data: membres } = await supabaseClient
+        .from("membres_groupe")
+        .select("id, nom_affichage, email, famille, role, statut")
+        .order("statut", { ascending: true });
+
+      statusM.textContent = `${(membres || []).length} membre(s) enregistré(s)`;
+      listeM.innerHTML = "";
+
+      (membres || []).forEach((m) => {
+        const row = document.createElement("div");
+        row.className = "row-item";
+        row.innerHTML = `
+          <div>
+            <strong>${m.nom_affichage || m.email || "Membre"}</strong>
+            <div class="status" style="margin:0;">${m.famille || ""} — <em>${m.statut === "en_attente" ? "⏳ En attente" : "✅ Validé"}</em></div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select class="sel-role">
+              <option value="read_only" ${m.role === "read_only" ? "selected" : ""}>Lecture seule</option>
+              <option value="sub_admin" ${m.role === "sub_admin" ? "selected" : ""}>KeyUser</option>
+              <option value="admin" ${m.role === "admin" ? "selected" : ""}>Admin</option>
+            </select>
+            ${m.statut === "en_attente" ? '<button type="button" class="btn-secondary btn-valider">Valider</button>' : ""}
+          </div>
+        `;
+
+        row.querySelector(".sel-role").addEventListener("change", async (e) => {
+          await supabaseClient.from("membres_groupe").update({ role: e.target.value, statut: "valide" }).eq("id", m.id);
+          await chargerPageAdmin();
+        });
+
+        const btnVal = row.querySelector(".btn-valider");
+        if (btnVal) {
+          btnVal.addEventListener("click", async () => {
+            await supabaseClient.from("membres_groupe").update({ statut: "valide" }).eq("id", m.id);
+            await chargerPageAdmin();
+          });
+        }
+        listeM.appendChild(row);
+      });
+
+      // Synthèse disponibilités sub_admin
+      const syntheseEl = document.getElementById("admin-dispos-synthese");
+      const { data: jours } = await supabaseClient
+        .from("jours_disponibilite")
+        .select("id, date_jour, libelle, disponibilites_sub_admin(presence, accueil_foyer, user_id)")
+        .order("date_jour", { ascending: true });
+
+      syntheseEl.innerHTML = "";
+      (jours || []).forEach((j) => {
+        const reponses = j.disponibilites_sub_admin || [];
+        const presents = reponses.filter((r) => r.presence === "oui").length;
+        const accueils = reponses.filter((r) => r.accueil_foyer === "oui").length;
+        const p = document.createElement("div");
+        p.className = "status";
+        p.innerHTML = `📅 <strong>${j.date_jour}</strong> ${j.libelle || ""} → Présents (Oui) : ${presents} | Accueil foyer (Oui) : ${accueils}`;
+        syntheseEl.appendChild(p);
+      });
+    }
+
+    // Formulaires Admin
+    document.getElementById("form-creer-evenement").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await supabaseClient.from("evenements").insert({
+        titre: document.getElementById("ev-titre").value.trim(),
+        date_debut: new Date(document.getElementById("ev-date").value).toISOString(),
+        lieu: document.getElementById("ev-lieu").value.trim(),
+        description: document.getElementById("ev-desc").value.trim(),
+        valide_par_admin: document.getElementById("ev-valide").checked,
+        cree_par: utilisateurCourant.id
+      });
+      e.target.reset();
+      await chargerEvenementsFuturs();
+      alert("Événement enregistré !");
+    });
+
+    document.getElementById("form-creer-jour").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await supabaseClient.from("jours_disponibilite").insert({
+        date_jour: document.getElementById("jour-date").value,
+        libelle: document.getElementById("jour-libelle").value.trim(),
+        cree_par: utilisateurCourant.id
+      });
+      e.target.reset();
+      await chargerPageAdmin();
+      await chargerPageKeyUser();
+      alert("Jour ajouté pour les KeyUsers !");
+    });
+
+    document.getElementById("form-creer-sondage").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const question = document.getElementById("sondage-question").value.trim();
+      const options = document.getElementById("sondage-options").value.split(",").map((o) => o.trim()).filter(Boolean);
+      const { data: sondage } = await supabaseClient
+        .from("sondages")
+        .insert({ question, cree_par: utilisateurCourant.id })
+        .select("id")
+        .single();
+
+      if (sondage && options.length > 0) {
+        await supabaseClient.from("options_sondage").insert(
+          options.map((libelle) => ({ sondage_id: sondage.id, libelle }))
+        );
+      }
+      e.target.reset();
+      await chargerSondages();
+      alert("Sondage publié !");
+    });
+
+    document.getElementById("form-envoyer-notif").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await supabaseClient.from("notifications").insert({
+        titre: document.getElementById("notif-titre").value.trim(),
+        message: document.getElementById("notif-message").value.trim(),
+        cible_role: document.getElementById("notif-cible").value,
+        cree_par: utilisateurCourant.id
+      });
+      e.target.reset();
+      await chargerNotifications();
+      alert("Notification envoyée !");
+    });
+
+    // --- GESTION DE SESSION ---
     async function initialiserSession(session) {
       if (!session || !session.user) {
-        loginBoxEl.style.display = "block";
+        authContainerEl.style.display = "block";
+        pendingBoxEl.style.display = "none";
         appContentEl.style.display = "none";
-        statusEl.textContent = "Veuillez vous connecter pour accéder à l'application.";
+        statusEl.textContent = "Connectez-vous ou demandez la création de votre compte.";
         return;
       }
 
-      loginBoxEl.style.display = "none";
-      appContentEl.style.display = "block";
+      utilisateurCourant = session.user;
+      authContainerEl.style.display = "none";
 
       const { data: membre, error } = await supabaseClient
         .from("membres_groupe")
-        .select("nom_affichage, famille, role")
+        .select("nom_affichage, famille, role, statut")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
-      if (error) {
-        statusEl.textContent = "Erreur lecture profil : " + error.message;
-        roleUtilisateur = "read_only";
-      } else if (membre && membre.role) {
-        roleUtilisateur = membre.role;
-      } else {
-        roleUtilisateur = "read_only";
+      if (error || !membre || membre.statut !== "valide") {
+        pendingBoxEl.style.display = "block";
+        appContentEl.style.display = "none";
+        statusEl.textContent = error ? "Erreur profil : " + error.message : "Compte en attente de validation par l'administrateur.";
+        return;
       }
 
-      const nomVisible = (membre && membre.nom_affichage) ? membre.nom_affichage : session.user.email;
-      userInfoEl.textContent = `${nomVisible} (${roleUtilisateur})`;
+      pendingBoxEl.style.display = "none";
+      appContentEl.style.display = "block";
+      roleUtilisateur = membre.role || "read_only";
+      userInfoEl.textContent = `${membre.nom_affichage || session.user.email} (${roleUtilisateur})`;
 
       appliquerDroitsOnglets(roleUtilisateur);
       ouvrirOnglet("principal");
-      await chargerEvenementsFuturs();
 
+      await chargerNotifications();
+      await chargerEvenementsFuturs();
+      await chargerSondages();
+
+      if (roleUtilisateur === "sub_admin" || roleUtilisateur === "admin") {
+        await chargerPageKeyUser();
+      }
       if (roleUtilisateur === "admin") {
-        await chargerMembresAdmin();
+        await chargerPageAdmin();
       }
     }
 
+    // Connexion
     loginBoxEl.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("login-email").value.trim();
-      const password = document.getElementById("login-password").value;
-
       statusEl.textContent = "Connexion en cours...";
-
       const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password
+        email: document.getElementById("login-email").value.trim(),
+        password: document.getElementById("login-password").value
       });
-
       if (error) {
         statusEl.textContent = "Échec de connexion : " + error.message;
         return;
       }
+      await initialiserSession(data.session);
+    });
+
+    // Première inscription -> statut en_attente + notification admin
+    signupBoxEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nom = document.getElementById("signup-nom").value.trim();
+      const famille = document.getElementById("signup-famille").value.trim();
+      const email = document.getElementById("signup-email").value.trim();
+      const password = document.getElementById("signup-password").value;
+
+      statusEl.textContent = "Envoi de votre demande...";
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+
+      if (error || !data.user) {
+        statusEl.textContent = "Erreur inscription : " + (error ? error.message : "Compte non créé");
+        return;
+      }
+
+      await supabaseClient.from("membres_groupe").insert({
+        user_id: data.user.id,
+        email,
+        nom_affichage: nom,
+        famille: famille || null,
+        role: "read_only",
+        statut: "en_attente"
+      });
+
+      await supabaseClient.from("notifications").insert({
+        titre: "Nouvelle demande de compte",
+        message: `${nom} (${email}) demande l'accès à Mon Groupe.`,
+        cible_role: "admin",
+        cree_par: data.user.id
+      });
 
       await initialiserSession(data.session);
     });
 
-    document.getElementById("btn-logout").addEventListener("click", async () => {
+    // Déconnexion
+    const deconnecter = async () => {
       await supabaseClient.auth.signOut();
       await initialiserSession(null);
-    });
+    };
+    document.getElementById("btn-logout").addEventListener("click", deconnecter);
+    document.getElementById("btn-logout-pending").addEventListener("click", deconnecter);
 
     (async () => {
-      try {
-        const { data, error } = await supabaseClient.auth.getSession();
-        if (error) {
-          console.error(error);
-        }
-        await initialiserSession(data ? data.session : null);
-      } catch (err) {
-        console.error(err);
-        loginBoxEl.style.display = "block";
-        appContentEl.style.display = "none";
-        statusEl.textContent = "Erreur d'initialisation : " + err.message;
-      }
+      const { data } = await supabaseClient.auth.getSession();
+      await initialiserSession(data ? data.session : null);
     })();
   </script>
 </body>
