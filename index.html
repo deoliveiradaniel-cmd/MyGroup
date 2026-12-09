@@ -39,6 +39,10 @@
       padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
       background: #f8fafc; color: #111827; font-weight: 600; font-size: 0.82rem; cursor: pointer;
     }
+    .btn-danger {
+      padding: 6px 10px; border: 1px solid #fecaca; border-radius: 8px;
+      background: #fef2f2; color: #b91c1c; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+    }
     .btn-link {
       background: none; border: none; color: #0369a1; font-weight: 600;
       cursor: pointer; padding: 8px 0 0; font-size: 0.88rem; text-decoration: underline;
@@ -74,6 +78,13 @@
       gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9;
     }
     .row-item:last-child { border-bottom: none; }
+    .admin-card-item {
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px;
+      margin-top: 10px; background: #f8fafc;
+    }
+    .actions-row {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+    }
     .vote-option {
       display: flex; justify-content: space-between; align-items: center;
       padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
@@ -184,9 +195,9 @@
           </div>
         </details>
 
-        <!-- 2. Créer un événement -->
+        <!-- 2. Créer / Gérer les événements -->
         <details class="expander-box">
-          <summary class="expander-summary">2. Créer et publier un événement</summary>
+          <summary class="expander-summary">2. Créer, valider et gérer les événements</summary>
           <div class="expander-body">
             <form id="form-creer-evenement">
               <div class="field">
@@ -296,7 +307,6 @@
     let utilisateurCourant = null;
     let roleUtilisateur = "read_only";
 
-    // Bascule Connexion / Demande de création de compte
     document.getElementById("btn-show-signup").addEventListener("click", () => {
       loginBoxEl.style.display = "none";
       signupBoxEl.style.display = "block";
@@ -512,21 +522,102 @@
         `;
 
         row.querySelector(".sel-role").addEventListener("change", async (e) => {
-          await supabaseClient.from("membres_groupe").update({ role: e.target.value, statut: "valide" }).eq("id", m.id);
+          const { error } = await supabaseClient.from("membres_groupe").update({ role: e.target.value, statut: "valide" }).eq("id", m.id);
+          if (error) {
+            alert("Erreur mise à jour rôle : " + error.message);
+            return;
+          }
           await chargerPageAdmin();
         });
 
         const btnVal = row.querySelector(".btn-valider");
         if (btnVal) {
           btnVal.addEventListener("click", async () => {
-            await supabaseClient.from("membres_groupe").update({ statut: "valide" }).eq("id", m.id);
+            const { error } = await supabaseClient.from("membres_groupe").update({ statut: "valide" }).eq("id", m.id);
+            if (error) {
+              alert("Erreur validation compte : " + error.message);
+              return;
+            }
             await chargerPageAdmin();
           });
         }
         listeM.appendChild(row);
       });
 
-      // Synthèse disponibilités sub_admin
+      // 2. Liste des événements existants (validation / modification / suppression)
+      const adminEvEl = document.getElementById("admin-evenements-liste");
+      const { data: tousEvenements } = await supabaseClient
+        .from("evenements")
+        .select("id, titre, date_debut, lieu, description, valide_par_admin")
+        .order("date_debut", { ascending: true });
+
+      adminEvEl.innerHTML = "";
+      (tousEvenements || []).forEach((ev) => {
+        const box = document.createElement("div");
+        box.className = "admin-card-item";
+        const dateFr = new Date(ev.date_debut).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+        box.innerHTML = `
+          <div><strong>${ev.titre}</strong> (${ev.valide_par_admin ? "✅ Validé" : "⏳ Masqué"})</div>
+          <div class="status" style="margin:2px 0;">📅 ${dateFr}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-toggle-ev">${ev.valide_par_admin ? "Masquer" : "Valider"}</button>
+            <button type="button" class="btn-secondary btn-edit-ev">Modifier</button>
+            <button type="button" class="btn-danger btn-del-ev">Supprimer</button>
+          </div>
+        `;
+
+        box.querySelector(".btn-toggle-ev").addEventListener("click", async () => {
+          const { error } = await supabaseClient
+            .from("evenements")
+            .update({ valide_par_admin: !ev.valide_par_admin })
+            .eq("id", ev.id);
+          if (error) {
+            alert("Erreur statut événement : " + error.message);
+            return;
+          }
+          await chargerPageAdmin();
+          await chargerEvenementsFuturs();
+        });
+
+        box.querySelector(".btn-edit-ev").addEventListener("click", async () => {
+          const nouveauTitre = prompt("Nouveau titre :", ev.titre);
+          if (nouveauTitre === null || !nouveauTitre.trim()) return;
+          const nouveauLieu = prompt("Nouveau lieu :", ev.lieu || "");
+          if (nouveauLieu === null) return;
+          const nouvelleDesc = prompt("Nouvelle description :", ev.description || "");
+          if (nouvelleDesc === null) return;
+
+          const { error } = await supabaseClient
+            .from("evenements")
+            .update({
+              titre: nouveauTitre.trim(),
+              lieu: nouveauLieu.trim(),
+              description: nouvelleDesc.trim()
+            })
+            .eq("id", ev.id);
+          if (error) {
+            alert("Erreur modification événement : " + error.message);
+            return;
+          }
+          await chargerPageAdmin();
+          await chargerEvenementsFuturs();
+        });
+
+        box.querySelector(".btn-del-ev").addEventListener("click", async () => {
+          if (!confirm(`Supprimer l'événement « ${ev.titre} » ?`)) return;
+          const { error } = await supabaseClient.from("evenements").delete().eq("id", ev.id);
+          if (error) {
+            alert("Erreur suppression événement : " + error.message);
+            return;
+          }
+          await chargerPageAdmin();
+          await chargerEvenementsFuturs();
+        });
+
+        adminEvEl.appendChild(box);
+      });
+
+      // 3. Jours KeyUser + synthèse + Modifier / Supprimer
       const syntheseEl = document.getElementById("admin-dispos-synthese");
       const { data: jours } = await supabaseClient
         .from("jours_disponibilite")
@@ -538,10 +629,51 @@
         const reponses = j.disponibilites_sub_admin || [];
         const presents = reponses.filter((r) => r.presence === "oui").length;
         const accueils = reponses.filter((r) => r.accueil_foyer === "oui").length;
-        const p = document.createElement("div");
-        p.className = "status";
-        p.innerHTML = `📅 <strong>${j.date_jour}</strong> ${j.libelle || ""} → Présents (Oui) : ${presents} | Accueil foyer (Oui) : ${accueils}`;
-        syntheseEl.appendChild(p);
+
+        const box = document.createElement("div");
+        box.className = "admin-card-item";
+        box.innerHTML = `
+          <div>📅 <strong>${j.date_jour}</strong> ${j.libelle ? "— " + j.libelle : ""}</div>
+          <div class="status" style="margin:2px 0;">Présents (Oui) : ${presents} | Accueil foyer (Oui) : ${accueils}</div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-jour">Modifier</button>
+            <button type="button" class="btn-danger btn-del-jour">Supprimer</button>
+          </div>
+        `;
+
+        box.querySelector(".btn-edit-jour").addEventListener("click", async () => {
+          const nouvelleDate = prompt("Nouvelle date (AAAA-MM-JJ) :", j.date_jour);
+          if (nouvelleDate === null || !nouvelleDate.trim()) return;
+          const nouveauLibelle = prompt("Nouveau libellé :", j.libelle || "");
+          if (nouveauLibelle === null) return;
+
+          const { error } = await supabaseClient
+            .from("jours_disponibilite")
+            .update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() })
+            .eq("id", j.id);
+          if (error) {
+            alert("Erreur modification jour KeyUser : " + error.message);
+            return;
+          }
+          await chargerPageAdmin();
+          await chargerPageKeyUser();
+        });
+
+        box.querySelector(".btn-del-jour").addEventListener("click", async () => {
+          if (!confirm(`Supprimer le jour ${j.date_jour} ${j.libelle || ""} et les réponses associées ?`)) return;
+          const { error } = await supabaseClient
+            .from("jours_disponibilite")
+            .delete()
+            .eq("id", j.id);
+          if (error) {
+            alert("Erreur suppression jour KeyUser : " + error.message);
+            return;
+          }
+          await chargerPageAdmin();
+          await chargerPageKeyUser();
+        });
+
+        syntheseEl.appendChild(box);
       });
     }
 
@@ -561,6 +693,7 @@
         return;
       }
       e.target.reset();
+      await chargerPageAdmin();
       await chargerEvenementsFuturs();
       alert("Événement enregistré !");
     });
@@ -581,20 +714,30 @@
       await chargerPageKeyUser();
       alert("Jour ajouté pour les KeyUsers !");
     });
+
     document.getElementById("form-creer-sondage").addEventListener("submit", async (e) => {
       e.preventDefault();
       const question = document.getElementById("sondage-question").value.trim();
       const options = document.getElementById("sondage-options").value.split(",").map((o) => o.trim()).filter(Boolean);
-      const { data: sondage } = await supabaseClient
+      const { data: sondage, error } = await supabaseClient
         .from("sondages")
         .insert({ question, cree_par: utilisateurCourant.id })
         .select("id")
         .single();
 
+      if (error) {
+        alert("Erreur création sondage : " + error.message);
+        return;
+      }
+
       if (sondage && options.length > 0) {
-        await supabaseClient.from("options_sondage").insert(
+        const { error: optError } = await supabaseClient.from("options_sondage").insert(
           options.map((libelle) => ({ sondage_id: sondage.id, libelle }))
         );
+        if (optError) {
+          alert("Erreur ajout options sondage : " + optError.message);
+          return;
+        }
       }
       e.target.reset();
       await chargerSondages();
@@ -603,12 +746,16 @@
 
     document.getElementById("form-envoyer-notif").addEventListener("submit", async (e) => {
       e.preventDefault();
-      await supabaseClient.from("notifications").insert({
+      const { error } = await supabaseClient.from("notifications").insert({
         titre: document.getElementById("notif-titre").value.trim(),
         message: document.getElementById("notif-message").value.trim(),
         cible_role: document.getElementById("notif-cible").value,
         cree_par: utilisateurCourant.id
       });
+      if (error) {
+        alert("Erreur envoi notification : " + error.message);
+        return;
+      }
       e.target.reset();
       await chargerNotifications();
       alert("Notification envoyée !");
@@ -691,7 +838,7 @@
         return;
       }
 
-      await supabaseClient.from("membres_groupe").insert({
+      const { error: memError } = await supabaseClient.from("membres_groupe").insert({
         user_id: data.user.id,
         email,
         nom_affichage: nom,
@@ -699,6 +846,10 @@
         role: "read_only",
         statut: "en_attente"
       });
+      if (memError) {
+        statusEl.textContent = "Erreur création profil : " + memError.message;
+        return;
+      }
 
       await supabaseClient.from("notifications").insert({
         titre: "Nouvelle demande de compte",
