@@ -31,6 +31,11 @@
     .field input, .field textarea, .field select {
       padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.93rem;
     }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 12px;
+    }
+    .checkbox-row input { width: auto; margin: 0; }
     .btn-primary {
       width: 100%; padding: 10px 14px; border: none; border-radius: 8px;
       background: #0369a1; color: #ffffff; font-weight: 600; font-size: 0.94rem; cursor: pointer;
@@ -216,8 +221,9 @@
                 <label>Description</label>
                 <textarea id="ev-desc" rows="2"></textarea>
               </div>
-              <div class="field">
-                <label><input id="ev-valide" type="checkbox" checked /> Publier immédiatement (validé pour Principal)</label>
+              <div class="checkbox-row">
+                <input id="ev-valide" type="checkbox" checked />
+                <label for="ev-valide">Publier immédiatement (validé pour Principal)</label>
               </div>
               <button type="submit" class="btn-primary">Enregistrer l'événement</button>
             </form>
@@ -244,9 +250,9 @@
           </div>
         </details>
 
-        <!-- 4. Créer un sondage -->
+        <!-- 4. Créer / Gérer un sondage -->
         <details class="expander-box">
-          <summary class="expander-summary">4. Créer un sondage (Page Principal)</summary>
+          <summary class="expander-summary">4. Créer et gérer les sondages (Page Principal)</summary>
           <div class="expander-body">
             <form id="form-creer-sondage">
               <div class="field">
@@ -257,8 +263,13 @@
                 <label>Options (séparées par des virgules)</label>
                 <input id="sondage-options" type="text" placeholder="Ex : Samedi, Dimanche, Les deux" required />
               </div>
+              <div class="checkbox-row">
+                <input id="sondage-multiple" type="checkbox" />
+                <label for="sondage-multiple">Autoriser plusieurs choix (sinon un seul choix possible)</label>
+              </div>
               <button type="submit" class="btn-primary">Publier le sondage</button>
             </form>
+            <div id="admin-sondages-liste" style="margin-top: 12px;"></div>
           </div>
         </details>
 
@@ -389,36 +400,72 @@
 
     async function chargerSondages() {
       const conteneur = document.getElementById("liste-sondages");
-      const { data: sondages } = await supabaseClient
+      const { data: sondages, error } = await supabaseClient
         .from("sondages")
-        .select("id, question, options_sondage(id, libelle), reponses_sondage(option_id, user_id)")
+        .select("id, question, choix_multiple, options_sondage(id, libelle), reponses_sondage(id, option_id, user_id)")
         .eq("actif", true)
         .order("created_at", { ascending: false });
+
+      if (error) {
+        conteneur.innerHTML = `<div class="card"><p class="status">Erreur sondages : ${error.message}</p></div>`;
+        return;
+      }
 
       conteneur.innerHTML = (!sondages || sondages.length === 0)
         ? '<div class="card"><p class="status">Aucun sondage actif.</p></div>'
         : "";
 
       (sondages || []).forEach((s) => {
-        const monVote = (s.reponses_sondage || []).find((r) => r.user_id === utilisateurCourant.id);
+        const estMultiple = Boolean(s.choix_multiple);
+        const mesVotes = (s.reponses_sondage || []).filter((r) => r.user_id === utilisateurCourant.id);
         const card = document.createElement("div");
         card.className = "card";
-        card.innerHTML = `<h3>📊 ${s.question}</h3>`;
+        card.innerHTML = `
+          <span class="badge">${estMultiple ? "Choix multiple" : "Choix unique"}</span>
+          <h3>📊 ${s.question}</h3>
+        `;
 
         (s.options_sondage || []).forEach((opt) => {
           const nbVotes = (s.reponses_sondage || []).filter((r) => r.option_id === opt.id).length;
-          const estMonChoix = monVote && monVote.option_id === opt.id;
+          const voteExistant = mesVotes.find((r) => r.option_id === opt.id);
+          const estSelectionne = Boolean(voteExistant);
 
           const btnOpt = document.createElement("div");
-          btnOpt.className = "vote-option" + (estMonChoix ? " selected" : "");
-          btnOpt.innerHTML = `<span>${estMonChoix ? "✅ " : ""}${opt.libelle}</span><span>${nbVotes} vote(s)</span>`;
+          btnOpt.className = "vote-option" + (estSelectionne ? " selected" : "");
+          btnOpt.innerHTML = `<span>${estSelectionne ? "✅ " : ""}${opt.libelle}</span><span>${nbVotes} vote(s)</span>`;
+
           btnOpt.addEventListener("click", async () => {
-            await supabaseClient.from("reponses_sondage").upsert(
-              { sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id },
-              { onConflict: "sondage_id,user_id" }
-            );
+            if (estMultiple) {
+              if (voteExistant) {
+                const { error: delErr } = await supabaseClient
+                  .from("reponses_sondage")
+                  .delete()
+                  .eq("id", voteExistant.id);
+                if (delErr) { alert("Erreur vote : " + delErr.message); return; }
+              } else {
+                const { error: insErr } = await supabaseClient
+                  .from("reponses_sondage")
+                  .insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
+                if (insErr) { alert("Erreur vote : " + insErr.message); return; }
+              }
+            } else {
+              const { error: delAllErr } = await supabaseClient
+                .from("reponses_sondage")
+                .delete()
+                .eq("sondage_id", s.id)
+                .eq("user_id", utilisateurCourant.id);
+              if (delAllErr) { alert("Erreur vote : " + delAllErr.message); return; }
+
+              if (!voteExistant) {
+                const { error: insOneErr } = await supabaseClient
+                  .from("reponses_sondage")
+                  .insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
+                if (insOneErr) { alert("Erreur vote : " + insOneErr.message); return; }
+              }
+            }
             await chargerSondages();
           });
+
           card.appendChild(btnOpt);
         });
 
@@ -523,10 +570,7 @@
 
         row.querySelector(".sel-role").addEventListener("change", async (e) => {
           const { error } = await supabaseClient.from("membres_groupe").update({ role: e.target.value, statut: "valide" }).eq("id", m.id);
-          if (error) {
-            alert("Erreur mise à jour rôle : " + error.message);
-            return;
-          }
+          if (error) { alert("Erreur mise à jour rôle : " + error.message); return; }
           await chargerPageAdmin();
         });
 
@@ -534,17 +578,14 @@
         if (btnVal) {
           btnVal.addEventListener("click", async () => {
             const { error } = await supabaseClient.from("membres_groupe").update({ statut: "valide" }).eq("id", m.id);
-            if (error) {
-              alert("Erreur validation compte : " + error.message);
-              return;
-            }
+            if (error) { alert("Erreur validation compte : " + error.message); return; }
             await chargerPageAdmin();
           });
         }
         listeM.appendChild(row);
       });
 
-      // 2. Liste des événements existants (validation / modification / suppression)
+      // 2. Liste des événements existants
       const adminEvEl = document.getElementById("admin-evenements-liste");
       const { data: tousEvenements } = await supabaseClient
         .from("evenements")
@@ -567,14 +608,8 @@
         `;
 
         box.querySelector(".btn-toggle-ev").addEventListener("click", async () => {
-          const { error } = await supabaseClient
-            .from("evenements")
-            .update({ valide_par_admin: !ev.valide_par_admin })
-            .eq("id", ev.id);
-          if (error) {
-            alert("Erreur statut événement : " + error.message);
-            return;
-          }
+          const { error } = await supabaseClient.from("evenements").update({ valide_par_admin: !ev.valide_par_admin }).eq("id", ev.id);
+          if (error) { alert("Erreur statut événement : " + error.message); return; }
           await chargerPageAdmin();
           await chargerEvenementsFuturs();
         });
@@ -589,16 +624,9 @@
 
           const { error } = await supabaseClient
             .from("evenements")
-            .update({
-              titre: nouveauTitre.trim(),
-              lieu: nouveauLieu.trim(),
-              description: nouvelleDesc.trim()
-            })
+            .update({ titre: nouveauTitre.trim(), lieu: nouveauLieu.trim(), description: nouvelleDesc.trim() })
             .eq("id", ev.id);
-          if (error) {
-            alert("Erreur modification événement : " + error.message);
-            return;
-          }
+          if (error) { alert("Erreur modification événement : " + error.message); return; }
           await chargerPageAdmin();
           await chargerEvenementsFuturs();
         });
@@ -606,10 +634,7 @@
         box.querySelector(".btn-del-ev").addEventListener("click", async () => {
           if (!confirm(`Supprimer l'événement « ${ev.titre} » ?`)) return;
           const { error } = await supabaseClient.from("evenements").delete().eq("id", ev.id);
-          if (error) {
-            alert("Erreur suppression événement : " + error.message);
-            return;
-          }
+          if (error) { alert("Erreur suppression événement : " + error.message); return; }
           await chargerPageAdmin();
           await chargerEvenementsFuturs();
         });
@@ -651,29 +676,65 @@
             .from("jours_disponibilite")
             .update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() })
             .eq("id", j.id);
-          if (error) {
-            alert("Erreur modification jour KeyUser : " + error.message);
-            return;
-          }
+          if (error) { alert("Erreur modification jour KeyUser : " + error.message); return; }
           await chargerPageAdmin();
           await chargerPageKeyUser();
         });
 
         box.querySelector(".btn-del-jour").addEventListener("click", async () => {
           if (!confirm(`Supprimer le jour ${j.date_jour} ${j.libelle || ""} et les réponses associées ?`)) return;
-          const { error } = await supabaseClient
-            .from("jours_disponibilite")
-            .delete()
-            .eq("id", j.id);
-          if (error) {
-            alert("Erreur suppression jour KeyUser : " + error.message);
-            return;
-          }
+          const { error } = await supabaseClient.from("jours_disponibilite").delete().eq("id", j.id);
+          if (error) { alert("Erreur suppression jour KeyUser : " + error.message); return; }
           await chargerPageAdmin();
           await chargerPageKeyUser();
         });
 
         syntheseEl.appendChild(box);
+      });
+
+      // 4. Liste des sondages côté admin (Modifier / Supprimer)
+      const adminSondagesEl = document.getElementById("admin-sondages-liste");
+      const { data: sondagesAdmin } = await supabaseClient
+        .from("sondages")
+        .select("id, question, choix_multiple, actif")
+        .order("created_at", { ascending: false });
+
+      adminSondagesEl.innerHTML = "";
+      (sondagesAdmin || []).forEach((s) => {
+        const box = document.createElement("div");
+        box.className = "admin-card-item";
+        box.innerHTML = `
+          <div><strong>${s.question}</strong></div>
+          <div class="status" style="margin:2px 0;">${s.choix_multiple ? "Choix multiple" : "Choix unique"}</div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-sondage">Modifier</button>
+            <button type="button" class="btn-danger btn-del-sondage">Supprimer</button>
+          </div>
+        `;
+
+        box.querySelector(".btn-edit-sondage").addEventListener("click", async () => {
+          const nouvelleQuestion = prompt("Nouvelle question du sondage :", s.question);
+          if (nouvelleQuestion === null || !nouvelleQuestion.trim()) return;
+          const modeMultiple = confirm("Autoriser plusieurs choix ? (OK = Choix multiple, Annuler = Choix unique)");
+
+          const { error } = await supabaseClient
+            .from("sondages")
+            .update({ question: nouvelleQuestion.trim(), choix_multiple: modeMultiple })
+            .eq("id", s.id);
+          if (error) { alert("Erreur modification sondage : " + error.message); return; }
+          await chargerPageAdmin();
+          await chargerSondages();
+        });
+
+        box.querySelector(".btn-del-sondage").addEventListener("click", async () => {
+          if (!confirm(`Supprimer le sondage « ${s.question} » et tous ses votes ?`)) return;
+          const { error } = await supabaseClient.from("sondages").delete().eq("id", s.id);
+          if (error) { alert("Erreur suppression sondage : " + error.message); return; }
+          await chargerPageAdmin();
+          await chargerSondages();
+        });
+
+        adminSondagesEl.appendChild(box);
       });
     }
 
@@ -688,10 +749,7 @@
         valide_par_admin: document.getElementById("ev-valide").checked,
         cree_par: utilisateurCourant.id
       });
-      if (error) {
-        alert("Erreur création événement : " + error.message);
-        return;
-      }
+      if (error) { alert("Erreur création événement : " + error.message); return; }
       e.target.reset();
       await chargerPageAdmin();
       await chargerEvenementsFuturs();
@@ -705,10 +763,7 @@
         libelle: document.getElementById("jour-libelle").value.trim(),
         cree_par: utilisateurCourant.id
       });
-      if (error) {
-        alert("Erreur création jour : " + error.message);
-        return;
-      }
+      if (error) { alert("Erreur création jour : " + error.message); return; }
       e.target.reset();
       await chargerPageAdmin();
       await chargerPageKeyUser();
@@ -719,27 +774,24 @@
       e.preventDefault();
       const question = document.getElementById("sondage-question").value.trim();
       const options = document.getElementById("sondage-options").value.split(",").map((o) => o.trim()).filter(Boolean);
+      const choixMultiple = document.getElementById("sondage-multiple").checked;
+
       const { data: sondage, error } = await supabaseClient
         .from("sondages")
-        .insert({ question, cree_par: utilisateurCourant.id })
+        .insert({ question, choix_multiple: choixMultiple, cree_par: utilisateurCourant.id })
         .select("id")
         .single();
 
-      if (error) {
-        alert("Erreur création sondage : " + error.message);
-        return;
-      }
+      if (error) { alert("Erreur création sondage : " + error.message); return; }
 
       if (sondage && options.length > 0) {
         const { error: optError } = await supabaseClient.from("options_sondage").insert(
           options.map((libelle) => ({ sondage_id: sondage.id, libelle }))
         );
-        if (optError) {
-          alert("Erreur ajout options sondage : " + optError.message);
-          return;
-        }
+        if (optError) { alert("Erreur ajout options sondage : " + optError.message); return; }
       }
       e.target.reset();
+      await chargerPageAdmin();
       await chargerSondages();
       alert("Sondage publié !");
     });
@@ -752,10 +804,7 @@
         cible_role: document.getElementById("notif-cible").value,
         cree_par: utilisateurCourant.id
       });
-      if (error) {
-        alert("Erreur envoi notification : " + error.message);
-        return;
-      }
+      if (error) { alert("Erreur envoi notification : " + error.message); return; }
       e.target.reset();
       await chargerNotifications();
       alert("Notification envoyée !");
@@ -807,7 +856,6 @@
       }
     }
 
-    // Connexion
     loginBoxEl.addEventListener("submit", async (e) => {
       e.preventDefault();
       statusEl.textContent = "Connexion en cours...";
@@ -815,14 +863,10 @@
         email: document.getElementById("login-email").value.trim(),
         password: document.getElementById("login-password").value
       });
-      if (error) {
-        statusEl.textContent = "Échec de connexion : " + error.message;
-        return;
-      }
+      if (error) { statusEl.textContent = "Échec de connexion : " + error.message; return; }
       await initialiserSession(data.session);
     });
 
-    // Première inscription -> statut en_attente + notification admin
     signupBoxEl.addEventListener("submit", async (e) => {
       e.preventDefault();
       const nom = document.getElementById("signup-nom").value.trim();
@@ -846,10 +890,7 @@
         role: "read_only",
         statut: "en_attente"
       });
-      if (memError) {
-        statusEl.textContent = "Erreur création profil : " + memError.message;
-        return;
-      }
+      if (memError) { statusEl.textContent = "Erreur création profil : " + memError.message; return; }
 
       await supabaseClient.from("notifications").insert({
         titre: "Nouvelle demande de compte",
@@ -861,7 +902,6 @@
       await initialiserSession(data.session);
     });
 
-    // Déconnexion
     const deconnecter = async () => {
       await supabaseClient.auth.signOut();
       await initialiserSession(null);
