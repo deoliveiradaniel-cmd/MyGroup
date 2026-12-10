@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mon Groupe</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./icon-512.png" />
-  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <link rel="icon" type="image/jpeg" href="./icon-512.jpeg" />
+  <link rel="apple-touch-icon" href="./icon-512.jpeg" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -51,6 +51,7 @@
     .btn-link {
       background: none; border: none; color: #0369a1; font-weight: 600;
       cursor: pointer; padding: 8px 0 0; font-size: 0.88rem; text-decoration: underline;
+      display: block; text-align: left;
     }
     .tabs {
       display: flex; gap: 8px; margin-bottom: 16px;
@@ -126,6 +127,7 @@
           <input id="login-password" type="password" autocomplete="current-password" required />
         </div>
         <button type="submit" class="btn-primary">Se connecter</button>
+        <button type="button" id="btn-forgot-password" class="btn-link">Mot de passe oublié ? Recevoir un lien de réinitialisation</button>
         <button type="button" id="btn-show-signup" class="btn-link">Première connexion ? Demander la création d'un compte</button>
       </form>
 
@@ -185,6 +187,16 @@
 
           <h2>Sondages</h2>
           <div id="liste-sondages"></div>
+
+          <div class="card">
+            <h3>Modifier mon mot de passe</h3>
+            <div class="field">
+              <label for="new-password">Nouveau mot de passe (6 caractères min.)</label>
+              <input id="new-password" type="password" minlength="6" autocomplete="new-password" />
+            </div>
+            <button type="button" id="btn-change-password" class="btn-secondary">Mettre à jour le mot de passe</button>
+            <div id="password-change-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+          </div>
         </section>
 
         <!-- ONGLET 2 : KEYUSER (sub_admin et admin) -->
@@ -409,113 +421,7 @@
 
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === cible));
       document.querySelectorAll(".tab-panel").forEach((p) => {
-        p.style.display = (p.id === `tab-${cible}`) ? "block" : "none";
-      });
-    }
-
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => ouvrirOnglet(btn.dataset.tab));
-    });
-
-    // --- SLIDE GAUCHE <-> DROITE ENTRE ONGLETS ---
-    let gestureStartX = null;
-    let gestureStartY = null;
-    let gesturePointerId = null;
-
-    function commencerGeste(x, y, pointerId = null) {
-      gestureStartX = x;
-      gestureStartY = y;
-      gesturePointerId = pointerId;
-    }
-
-    function terminerGeste(x, y) {
-      if (gestureStartX === null || gestureStartY === null) return;
-      const dx = x - gestureStartX;
-      const dy = y - gestureStartY;
-      gestureStartX = null;
-      gestureStartY = null;
-      gesturePointerId = null;
-
-      // Ignorer si le mouvement est surtout vertical ou trop court
-      if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) < 60) return;
-
-      const visibles = getOngletsVisibles();
-      if (visibles.length < 2) return;
-
-      const actifBtn = document.querySelector(".tab-btn.active");
-      const currentIndex = actifBtn ? visibles.indexOf(actifBtn.dataset.tab) : 0;
-      if (currentIndex === -1) return;
-
-      // dx < 0 : doigt vers la gauche -> onglet suivant à droite
-      // dx > 0 : doigt vers la droite -> onglet précédent à gauche
-      const nextIndex = dx < 0
-        ? Math.min(visibles.length - 1, currentIndex + 1)
-        : Math.max(0, currentIndex - 1);
-
-      if (nextIndex !== currentIndex) {
-        ouvrirOnglet(visibles[nextIndex]);
-      }
-    }
-
-    swipeZoneEl.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 1) {
-        commencerGeste(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-
-    swipeZoneEl.addEventListener("touchend", (e) => {
-      if (e.changedTouches.length === 1) {
-        terminerGeste(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-      }
-    }, { passive: true });
-
-    swipeZoneEl.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" && e.button === 0) {
-        commencerGeste(e.clientX, e.clientY, e.pointerId);
-      }
-    });
-
-    swipeZoneEl.addEventListener("pointerup", (e) => {
-      if (e.pointerType === "mouse" && gesturePointerId === e.pointerId) {
-        terminerGeste(e.clientX, e.clientY);
-      }
-    });
-
-    // --- CHARGEMENT PAGE PRINCIPAL ---
-    async function chargerNotifications() {
-      const zone = document.getElementById("zone-notifications");
-      const { data } = await supabaseClient
-        .from("notifications")
-        .select("id, titre, message, created_at")
-        .order("created_at", { ascending: false })
-        .limit(3);
-
-      zone.innerHTML = "";
-      (data || []).forEach((n) => {
-        const div = document.createElement("div");
-        div.className = "notif-banner";
-        div.innerHTML = `<strong>🔔 ${n.titre}</strong><br>${n.message}`;
-        zone.appendChild(div);
-      });
-    }
-
-    async function chargerEvenementsFuturs() {
-      const listeEl = document.getElementById("liste-evenements");
-      const maintenant = new Date().toISOString();
-
-      const { data, error } = await supabaseClient
-        .from("evenements")
-        .select("id, titre, date_debut, lieu, description, valide_par_admin")
-        .eq("valide_par_admin", true)
-        .gte("date_debut", maintenant)
-        .order("date_debut", { ascending: true });
-
-      if (error) {
-        statusEl.textContent = "Erreur événements : " + error.message;
-        return;
-      }
-
-      statusEl.textContent = `${data.length} événement(s) à venir`;
+        p.style.display = (p.id === `tab-${cible}`) ? "block" : "none"; }); }  document.querySelectorAll(".tab-btn").forEach((btn) => { btn.addEventListener("click", () => ouvrirOnglet(btn.dataset.tab)); });  // --- SLIDE GAUCHE <-> DROITE ENTRE ONGLETS --- let gestureStartX = null; let gestureStartY = null; let gesturePointerId = null;  function commencerGeste(x, y, pointerId = null) { gestureStartX = x; gestureStartY = y; gesturePointerId = pointerId; }  function terminerGeste(x, y) { if (gestureStartX === null \vert{}\vert{} gestureStartY === null) return; const dx = x - gestureStartX; const dy = y - gestureStartY; gestureStartX = null; gestureStartY = null; gesturePointerId = null;  if (Math.abs(dy) > Math.abs(dx) \vert{}\vert{} Math.abs(dx) < 60) return;  const visibles = getOngletsVisibles(); if (visibles.length < 2) return;  const actifBtn = document.querySelector(".tab-btn.active"); const currentIndex = actifBtn ? visibles.indexOf(actifBtn.dataset.tab) : 0; if (currentIndex === -1) return;  const nextIndex = dx < 0 ? Math.min(visibles.length - 1, currentIndex + 1) : Math.max(0, currentIndex - 1);  if (nextIndex !== currentIndex) { ouvrirOnglet(visibles[nextIndex]); } }  swipeZoneEl.addEventListener("touchstart", (e) => { if (e.touches.length === 1) { commencerGeste(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: true });  swipeZoneEl.addEventListener("touchend", (e) => { if (e.changedTouches.length === 1) { terminerGeste(e.changedTouches[0].clientX, e.changedTouches[0].clientY); } }, { passive: true });  swipeZoneEl.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0) { commencerGeste(e.clientX, e.clientY, e.pointerId); } });  swipeZoneEl.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && gesturePointerId === e.pointerId) { terminerGeste(e.clientX, e.clientY); } });  // --- CHARGEMENT PAGE PRINCIPAL --- async function chargerNotifications() { const zone = document.getElementById("zone-notifications"); const { data } = await supabaseClient .from("notifications") .select("id, titre, message, created_at") .order("created_at", { ascending: false }) .limit(3);  zone.innerHTML = ""; (data \vert{}\vert{} []).forEach((n) => { const div = document.createElement("div"); div.className = "notif-banner"; div.innerHTML = `<strong>🔔 ${n.titre}</strong><br>${n.message}`; zone.appendChild(div); }); }  async function chargerEvenementsFuturs() { const listeEl = document.getElementById("liste-evenements"); const maintenant = new Date().toISOString();  const { data, error } = await supabaseClient .from("evenements") .select("id, titre, date_debut, lieu, description, valide_par_admin") .eq("valide_par_admin", true) .gte("date_debut", maintenant) .order("date_debut", { ascending: true });  if (error) { statusEl.textContent = "Erreur événements : " + error.message; return; }  statusEl.textContent = `${data.length} événement(s) à venir`;
       listeEl.innerHTML = data.length === 0
         ? '<div class="card"><p class="status">Aucun événement validé à venir.</p></div>'
         : "";
@@ -598,6 +504,46 @@
       });
     }
 
+    // --- MODIFICATION MOT DE PASSE UTILISATEUR CONNECTÉ ---
+    async function changerMonMotDePasse(nouveauMotDePasse) {
+      const passStatus = document.getElementById("password-change-status");
+      if (!nouveauMotDePasse || nouveauMotDePasse.length < 6) {
+        passStatus.textContent = "Le mot de passe doit contenir au moins 6 caractères.";
+        return;
+      }
+      const { error } = await supabaseClient.auth.updateUser({
+        password: nouveauMotDePasse
+      });
+      if (error) {
+        passStatus.textContent = "Erreur lors du changement de mot de passe : " + error.message;
+        return;
+      }
+      passStatus.textContent = "Mot de passe mis à jour ✓";
+      document.getElementById("new-password").value = "";
+    }
+
+    document.getElementById("btn-change-password").addEventListener("click", async () => {
+      const input = document.getElementById("new-password");
+      await changerMonMotDePasse(input.value);
+    });
+
+    // --- MOT DE PASSE OUBLIÉ ---
+    document.getElementById("btn-forgot-password").addEventListener("click", async () => {
+      const email = document.getElementById("login-email").value.trim();
+      if (!email) {
+        alert("Saisissez d'abord votre adresse e-mail dans le champ ci-dessus.");
+        return;
+      }
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.href
+      });
+      if (error) {
+        alert("Erreur : " + error.message);
+        return;
+      }
+      alert("Si un compte existe avec cette adresse, un lien de réinitialisation vient d'être envoyé.");
+    });
+
     function construireOptionsSelect(listeOptions, valeurActuelle) {
       const options = [...listeOptions];
       if (valeurActuelle && !options.includes(valeurActuelle)) {
@@ -635,7 +581,7 @@
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
+          <h3>📅 ${dateFr}${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
           <div class="grid-2">
             <div class="field">
               <label>Présent ce jour ?</label>
@@ -685,7 +631,7 @@
         row.innerHTML = `
           <div>
             <strong>${m.nom_affichage || m.email || "Membre"}</strong>
-            <div class="status" style="margin:0;">${m.famille || ""} — <em>${m.statut === "en_attente" ? "⏳ En attente" : "✅ Validé"}</em></div>
+            <div class="status" style="margin:0;">${m.famille \vert{}\vert{} ""} — <em>${m.statut === "en_attente" ? "⏳ En attente" : "✅ Validé"}</em></div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <select class="sel-role">
@@ -785,291 +731,4 @@
         const box = document.createElement("div");
         box.className = "admin-card-item";
         box.innerHTML = `
-          <div>📅 <strong>${j.date_jour}</strong> ${j.libelle ? "— " + j.libelle : ""}</div>
-          <div class="status" style="margin:2px 0;">${premierChoixPres} (Présents) : ${presents} | ${premierChoixAcc} (Accueil) : ${accueils}</div>
-          <div class="actions-row">
-            <button type="button" class="btn-secondary btn-edit-jour">Modifier</button>
-            <button type="button" class="btn-danger btn-del-jour">Supprimer</button>
-          </div>
-        `;
-
-        box.querySelector(".btn-edit-jour").addEventListener("click", async () => {
-          const nouvelleDate = prompt("Nouvelle date (AAAA-MM-JJ) :", j.date_jour);
-          if (nouvelleDate === null || !nouvelleDate.trim()) return;
-          const nouveauLibelle = prompt("Nouveau libellé :", j.libelle || "");
-          if (nouveauLibelle === null) return;
-
-          const { error } = await supabaseClient.from("jours_disponibilite").update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() }).eq("id", j.id);
-          if (error) { alert("Erreur modification jour KeyUser : " + error.message); return; }
-          await chargerPageAdmin();
-          await chargerPageKeyUser();
-        });
-
-        box.querySelector(".btn-del-jour").addEventListener("click", async () => {
-          if (!confirm(`Supprimer le jour ${j.date_jour} ${j.libelle || ""} et les réponses associées ?`)) return;
-          const { error } = await supabaseClient.from("jours_disponibilite").delete().eq("id", j.id);
-          if (error) { alert("Erreur suppression jour KeyUser : " + error.message); return; }
-          await chargerPageAdmin();
-          await chargerPageKeyUser();
-        });
-
-        syntheseEl.appendChild(box);
-      });
-
-      const adminSondagesEl = document.getElementById("admin-sondages-liste");
-      const { data: sondagesAdmin } = await supabaseClient
-        .from("sondages")
-        .select("id, question, choix_multiple, actif")
-        .order("created_at", { ascending: false });
-
-      adminSondagesEl.innerHTML = "";
-      (sondagesAdmin || []).forEach((s) => {
-        const box = document.createElement("div");
-        box.className = "admin-card-item";
-        box.innerHTML = `
-          <div><strong>${s.question}</strong></div>
-          <div class="status" style="margin:2px 0;">${s.choix_multiple ? "Choix multiple" : "Choix unique"}</div>
-          <div class="actions-row">
-            <button type="button" class="btn-secondary btn-edit-sondage">Modifier</button>
-            <button type="button" class="btn-danger btn-del-sondage">Supprimer</button>
-          </div>
-        `;
-
-        box.querySelector(".btn-edit-sondage").addEventListener("click", async () => {
-          const nouvelleQuestion = prompt("Nouvelle question du sondage :", s.question);
-          if (nouvelleQuestion === null || !nouvelleQuestion.trim()) return;
-          const modeMultiple = confirm("Autoriser plusieurs choix ? (OK = Choix multiple, Annuler = Choix unique)");
-
-          const { error } = await supabaseClient.from("sondages").update({ question: nouvelleQuestion.trim(), choix_multiple: modeMultiple }).eq("id", s.id);
-          if (error) { alert("Erreur modification sondage : " + error.message); return; }
-          await chargerPageAdmin();
-          await chargerSondages();
-        });
-
-        box.querySelector(".btn-del-sondage").addEventListener("click", async () => {
-          if (!confirm(`Supprimer le sondage « ${s.question} » et tous ses votes ?`)) return;
-          const { error } = await supabaseClient.from("sondages").delete().eq("id", s.id);
-          if (error) { alert("Erreur suppression sondage : " + error.message); return; }
-          await chargerPageAdmin();
-          await chargerSondages();
-        });
-
-        adminSondagesEl.appendChild(box);
-      });
-    }
-
-    // --- FORMULAIRE PARAMÈTRES ADMIN ---
-    document.getElementById("form-parametres").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const saveMsg = document.getElementById("param-save-status");
-      const nomGroupe = document.getElementById("param-nom-groupe").value.trim() || "Mon Groupe";
-      const optsPresence = document.getElementById("param-options-presence").value.split(",").map((x) => x.trim()).filter(Boolean);
-      const optsAccueil = document.getElementById("param-options-accueil").value.split(",").map((x) => x.trim()).filter(Boolean);
-
-      if (!optsPresence.length || !optsAccueil.length) {
-        saveMsg.textContent = "Ajoutez au moins un choix pour chaque combobox.";
-        return;
-      }
-
-      const { error } = await supabaseClient
-        .from("parametres_groupe")
-        .update({
-          nom_groupe: nomGroupe,
-          options_presence: optsPresence,
-          options_accueil: optsAccueil,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", 1);
-
-      if (error) {
-        saveMsg.textContent = "Erreur : " + error.message;
-        return;
-      }
-
-      parametresApp = { nom_groupe: nomGroupe, options_presence: optsPresence, options_accueil: optsAccueil };
-      appliquerNomGroupe(nomGroupe);
-      saveMsg.textContent = "Paramètres enregistrés ✓";
-      await chargerPageKeyUser();
-      await chargerPageAdmin();
-    });
-
-    // --- AUTRES FORMULAIRES ADMIN ---
-    document.getElementById("form-creer-evenement").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const { error } = await supabaseClient.from("evenements").insert({
-        titre: document.getElementById("ev-titre").value.trim(),
-        date_debut: new Date(document.getElementById("ev-date").value).toISOString(),
-        lieu: document.getElementById("ev-lieu").value.trim(),
-        description: document.getElementById("ev-desc").value.trim(),
-        valide_par_admin: document.getElementById("ev-valide").checked,
-        cree_par: utilisateurCourant.id
-      });
-      if (error) { alert("Erreur création événement : " + error.message); return; }
-      e.target.reset();
-      await chargerPageAdmin();
-      await chargerEvenementsFuturs();
-      alert("Événement enregistré !");
-    });
-
-    document.getElementById("form-creer-jour").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const { error } = await supabaseClient.from("jours_disponibilite").insert({
-        date_jour: document.getElementById("jour-date").value,
-        libelle: document.getElementById("jour-libelle").value.trim(),
-        cree_par: utilisateurCourant.id
-      });
-      if (error) { alert("Erreur création jour : " + error.message); return; }
-      e.target.reset();
-      await chargerPageAdmin();
-      await chargerPageKeyUser();
-      alert("Jour ajouté pour les KeyUsers !");
-    });
-
-    document.getElementById("form-creer-sondage").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const question = document.getElementById("sondage-question").value.trim();
-      const options = document.getElementById("sondage-options").value.split(",").map((o) => o.trim()).filter(Boolean);
-      const choixMultiple = document.getElementById("sondage-multiple").checked;
-
-      const { data: sondage, error } = await supabaseClient
-        .from("sondages")
-        .insert({ question, choix_multiple: choixMultiple, cree_par: utilisateurCourant.id })
-        .select("id")
-        .single();
-
-      if (error) { alert("Erreur création sondage : " + error.message); return; }
-
-      if (sondage && options.length > 0) {
-        const { error: optError } = await supabaseClient.from("options_sondage").insert(
-          options.map((libelle) => ({ sondage_id: sondage.id, libelle }))
-        );
-        if (optError) { alert("Erreur ajout options sondage : " + optError.message); return; }
-      }
-      e.target.reset();
-      await chargerPageAdmin();
-      await chargerSondages();
-      alert("Sondage publié !");
-    });
-
-    document.getElementById("form-envoyer-notif").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const { error } = await supabaseClient.from("notifications").insert({
-        titre: document.getElementById("notif-titre").value.trim(),
-        message: document.getElementById("notif-message").value.trim(),
-        cible_role: document.getElementById("notif-cible").value,
-        cree_par: utilisateurCourant.id
-      });
-      if (error) { alert("Erreur envoi notification : " + error.message); return; }
-      e.target.reset();
-      await chargerNotifications();
-      alert("Notification envoyée !");
-    });
-
-    // --- GESTION DE SESSION ---
-    async function initialiserSession(session) {
-      await chargerParametres();
-
-      if (!session || !session.user) {
-        authContainerEl.style.display = "block";
-        pendingBoxEl.style.display = "none";
-        appContentEl.style.display = "none";
-        statusEl.textContent = "Connectez-vous ou demandez la création de votre compte.";
-        return;
-      }
-
-      utilisateurCourant = session.user;
-      authContainerEl.style.display = "none";
-
-      const { data: membre, error } = await supabaseClient
-        .from("membres_groupe")
-        .select("nom_affichage, famille, role, statut")
-        .eq("user_id", session.user.id)
-        .maybeSingle();
-
-      if (error || !membre || membre.statut !== "valide") {
-        pendingBoxEl.style.display = "block";
-        appContentEl.style.display = "none";
-        statusEl.textContent = error ? "Erreur profil : " + error.message : "Compte en attente de validation par l'administrateur.";
-        return;
-      }
-
-      pendingBoxEl.style.display = "none";
-      appContentEl.style.display = "block";
-      roleUtilisateur = membre.role || "read_only";
-      userInfoEl.textContent = `${membre.nom_affichage || session.user.email} (${roleUtilisateur})`;
-
-      appliquerDroitsOnglets(roleUtilisateur);
-      ouvrirOnglet("principal");
-
-      await chargerNotifications();
-      await chargerEvenementsFuturs();
-      await chargerSondages();
-
-      if (roleUtilisateur === "sub_admin" || roleUtilisateur === "admin") {
-        await chargerPageKeyUser();
-      }
-      if (roleUtilisateur === "admin") {
-        await chargerPageAdmin();
-      }
-    }
-
-    loginBoxEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      statusEl.textContent = "Connexion en cours...";
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: document.getElementById("login-email").value.trim(),
-        password: document.getElementById("login-password").value
-      });
-      if (error) { statusEl.textContent = "Échec de connexion : " + error.message; return; }
-      await initialiserSession(data.session);
-    });
-
-    signupBoxEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const nom = document.getElementById("signup-nom").value.trim();
-      const famille = document.getElementById("signup-famille").value.trim();
-      const email = document.getElementById("signup-email").value.trim();
-      const password = document.getElementById("signup-password").value;
-
-      statusEl.textContent = "Envoi de votre demande...";
-      const { data, error } = await supabaseClient.auth.signUp({ email, password });
-
-      if (error || !data.user) {
-        statusEl.textContent = "Erreur inscription : " + (error ? error.message : "Compte non créé");
-        return;
-      }
-
-      const { error: memError } = await supabaseClient.from("membres_groupe").insert({
-        user_id: data.user.id,
-        email,
-        nom_affichage: nom,
-        famille: famille || null,
-        role: "read_only",
-        statut: "en_attente"
-      });
-      if (memError) { statusEl.textContent = "Erreur création profil : " + memError.message; return; }
-
-      await supabaseClient.from("notifications").insert({
-        titre: "Nouvelle demande de compte",
-        message: `${nom} (${email}) demande l'accès à ${parametresApp.nom_groupe}.`,
-        cible_role: "admin",
-        cree_par: data.user.id
-      });
-
-      await initialiserSession(data.session);
-    });
-
-    const deconnecter = async () => {
-      await supabaseClient.auth.signOut();
-      await initialiserSession(null);
-    };
-    document.getElementById("btn-logout").addEventListener("click", deconnecter);
-    document.getElementById("btn-logout-pending").addEventListener("click", deconnecter);
-
-    (async () => {
-      const { data } = await supabaseClient.auth.getSession();
-      await initialiserSession(data ? data.session : null);
-    })();
-  </script>
-</body>
-</html>
+          <div>📅 <strong>${j.date_jour}</strong>${j.libelle ? "— " + j.libelle
