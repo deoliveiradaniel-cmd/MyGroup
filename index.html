@@ -120,6 +120,10 @@
       background: #eff6ff; border-left: 4px solid #0369a1; padding: 10px 12px;
       border-radius: 8px; margin-bottom: 10px; font-size: 0.88rem;
     }
+    .rep-line {
+      font-size: 0.86rem; padding: 6px 8px; border-radius: 8px;
+      background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 6px;
+    }
   </style>
 </head>
 <body>
@@ -186,6 +190,7 @@
       <nav class="tabs" role="tablist">
         <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
         <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
+        <button type="button" class="tab-btn role-admin" data-tab="adecider" style="display: none;">À décider</button>
         <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
         <button type="button" class="tab-btn role-admin" data-tab="notes" style="display: none;">Notes & Brouillons</button>
         <button type="button" class="tab-btn role-admin" data-tab="parametres" style="display: none;">Paramètre</button>
@@ -222,7 +227,14 @@
           <div id="keyuser-jours-liste"></div>
         </section>
 
-        <!-- ONGLET 3 : ADMINISTRATEUR (admin uniquement) -->
+        <!-- ONGLET 3 : À DÉCIDER (admin uniquement) -->
+        <section id="tab-adecider" class="tab-panel" style="display: none;">
+          <h2>À décider — Réponses des KeyUsers</h2>
+          <p class="status">Choisissez qui a répondu <strong>Oui</strong> à une date donnée pour créer et valider l'événement directement sur la page <strong>Principal</strong>.</p>
+          <div id="adecider-liste"></div>
+        </section>
+
+        <!-- ONGLET 4 : ADMINISTRATEUR (admin uniquement) -->
         <section id="tab-admin" class="tab-panel" style="display: none;">
           <h2>Espace Administrateur</h2>
 
@@ -330,7 +342,7 @@
           </details>
         </section>
 
-        <!-- ONGLET 4 : NOTES & BROUILLONS (admin uniquement) -->
+        <!-- ONGLET 5 : NOTES & BROUILLONS (admin uniquement) -->
         <section id="tab-notes" class="tab-panel" style="display: none;">
           <h2>Notes & Brouillons Admin</h2>
           <form id="form-creer-note" class="card">
@@ -355,7 +367,7 @@
           <div id="liste-notes-admin"></div>
         </section>
 
-        <!-- ONGLET 5 : PARAMÈTRE (admin uniquement) -->
+        <!-- ONGLET 6 : PARAMÈTRE (admin uniquement) -->
         <section id="tab-parametres" class="tab-panel" style="display: none;">
           <h2>Paramètres de l'application</h2>
           <form id="form-parametres" class="card">
@@ -572,7 +584,6 @@
         containerEl.querySelectorAll(".card.drag-over").forEach((c) => c.classList.remove("drag-over"));
       });
 
-      // Support tactile via la poignée .drag-handle
       let touchCard = null;
       containerEl.addEventListener("touchstart", (e) => {
         const handle = e.target.closest(".drag-handle");
@@ -842,10 +853,126 @@
             { onConflict: "jour_id,user_id" }
           );
           msg.textContent = error ? "Erreur : " + error.message : "Enregistré ✓";
+          if (!error && roleUtilisateur === "admin") {
+            await chargerPageADecider();
+          }
         };
 
         selP.addEventListener("change", sauvegarderDispo);
         selA.addEventListener("change", sauvegarderDispo);
+        conteneur.appendChild(card);
+      });
+    }
+
+    // --- CHARGEMENT ONGLET « À DÉCIDER » (ADMIN) ---
+    async function chargerPageADecider() {
+      const conteneur = document.getElementById("adecider-liste");
+      const { data: jours, error: jErr } = await supabaseClient
+        .from("jours_disponibilite")
+        .select("id, date_jour, libelle, disponibilites_sub_admin(id, user_id, presence, accueil_foyer)")
+        .order("date_jour", { ascending: true });
+
+      const { data: membres } = await supabaseClient
+        .from("membres_groupe")
+        .select("user_id, nom_affichage, email, famille, role");
+
+      if (jErr) {
+        conteneur.innerHTML = `<div class="card"><p class="status">Erreur : ${jErr.message}</p></div>`;
+        return;
+      }
+
+      const profilsParUserId = {};
+      (membres || []).forEach((m) => {
+        profilsParUserId[m.user_id] = m.nom_affichage || m.email || m.user_id;
+      });
+
+      const joursAvecReponses = (jours || []).filter((j) => (j.disponibilites_sub_admin || []).length > 0);
+
+      conteneur.innerHTML = joursAvecReponses.length === 0
+        ? '<div class="card"><p class="status">Aucune réponse de KeyUser enregistrée pour le moment.</p></div>'
+        : "";
+
+      joursAvecReponses.forEach((j) => {
+        const reponses = j.disponibilites_sub_admin || [];
+        const dateFr = new Date(j.date_jour + "T00:00:00").toLocaleDateString("fr-FR", { dateStyle: "full" });
+
+        const presentsOui = reponses.filter((r) => String(r.presence).toLowerCase() === "oui");
+        const accueilsOui = reponses.filter((r) => String(r.accueil_foyer).toLowerCase() === "oui");
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const lignesHtml = reponses.map((r) => {
+          const nom = profilsParUserId[r.user_id] || r.user_id;
+          return `<div class="rep-line"><strong>${nom}</strong> — Présence : <strong>${r.presence}</strong> | Accueil foyer : <strong>${r.accueil_foyer}</strong></div>`;
+        }).join("");
+
+        const optionsPresentsOui = presentsOui.length
+          ? presentsOui.map((r) => `<option value="${r.user_id}">${profilsParUserId[r.user_id] || r.user_id}</option>`).join("")
+          : '<option value="">Aucun "Oui" en présence</option>';
+
+        const optionsAccueilsOui = accueilsOui.length
+          ? accueilsOui.map((r) => `<option value="${r.user_id}">${profilsParUserId[r.user_id] || r.user_id}</option>`).join("")
+          : '<option value="">Aucun "Oui" pour l\'accueil</option>';
+
+        card.innerHTML = `
+          <span class="badge">${reponses.length} réponse(s)</span>
+          <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
+          <div style="margin-bottom: 10px;">${lignesHtml}</div>
+
+          <div class="field">
+            <label>Titre de l'événement à valider</label>
+            <input type="text" class="decider-titre" value="${(j.libelle || "Événement") + " - " + j.date_jour}" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>KeyUser retenu (Présent = Oui)</label>
+              <select class="decider-present">${optionsPresentsOui}</select>
+            </div>
+            <div class="field">
+              <label>Accueil foyer retenu (Oui)</label>
+              <select class="decider-accueil">${optionsAccueilsOui}</select>
+            </div>
+          </div>
+          <button type="button" class="btn-primary btn-valider-decision">Valider et envoyer vers Principal</button>
+        `;
+
+        card.querySelector(".btn-valider-decision").addEventListener("click", async () => {
+          const titre = card.querySelector(".decider-titre").value.trim() || ("Événement " + j.date_jour);
+          const presentId = card.querySelector(".decider-present").value || null;
+          const accueilId = card.querySelector(".decider-accueil").value || null;
+          const nomAccueil = accueilId ? (profilsParUserId[accueilId] || "") : "";
+          const nomPresent = presentId ? (profilsParUserId[presentId] || "") : "";
+
+          const dateDebutIso = new Date(j.date_jour + "T12:00:00").toISOString();
+          const lieuTexte = nomAccueil ? `Chez ${nomAccueil}` : (j.libelle || "");
+          const descTexte = [
+            nomPresent ? `Présent retenu : ${nomPresent}` : "",
+            nomAccueil ? `Accueil foyer : ${nomAccueil}` : ""
+          ].filter(Boolean).join(" — ");
+
+          const { error } = await supabaseClient.from("evenements").insert({
+            titre,
+            date_debut: dateDebutIso,
+            lieu: lieuTexte,
+            description: descTexte,
+            valide_par_admin: true,
+            keyuser_retenu_id: presentId,
+            accueil_foyer_id: accueilId,
+            cree_par: utilisateurCourant.id
+          });
+
+          if (error) {
+            alert("Erreur création événement : " + error.message);
+            return;
+          }
+
+          await chargerEvenementsFuturs();
+          await chargerPageAdmin();
+          alert("Événement validé et publié sur Principal !");
+          ouvrirOnglet("principal");
+        });
+
         conteneur.appendChild(card);
       });
     }
@@ -1076,6 +1203,7 @@
           if (error) { alert("Erreur modification jour KeyUser : " + error.message); return; }
           await chargerPageAdmin();
           await chargerPageKeyUser();
+          await chargerPageADecider();
         });
 
         box.querySelector(".btn-del-jour").addEventListener("click", async () => {
@@ -1084,6 +1212,7 @@
           if (error) { alert("Erreur suppression jour KeyUser : " + error.message); return; }
           await chargerPageAdmin();
           await chargerPageKeyUser();
+          await chargerPageADecider();
         });
 
         syntheseEl.appendChild(box);
@@ -1156,6 +1285,7 @@
       saveMsg.textContent = "Paramètres enregistrés ✓";
       await chargerPageKeyUser();
       await chargerPageAdmin();
+      await chargerPageADecider();
     });
 
     // --- AUTRES FORMULAIRES ADMIN ---
@@ -1187,6 +1317,7 @@
       e.target.reset();
       await chargerPageAdmin();
       await chargerPageKeyUser();
+      await chargerPageADecider();
       alert("Jour ajouté pour les KeyUsers !");
     });
 
@@ -1275,6 +1406,7 @@
       }
       if (roleUtilisateur === "admin") {
         await chargerPageAdmin();
+        await chargerPageADecider();
         await chargerNotesAdmin();
       }
     }
