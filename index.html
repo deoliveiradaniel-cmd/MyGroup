@@ -68,9 +68,22 @@
       min-height: 240px;
     }
 
+    .card-header-drag {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .drag-handle {
+      cursor: grab; user-select: none; touch-action: none;
+      padding: 4px 8px; border-radius: 6px; background: #f1f5f9;
+      color: #475569; font-weight: 700; font-size: 0.9rem;
+    }
+    .drag-handle:active { cursor: grabbing; background: #e0f2fe; color: #0369a1; }
+    .card.dragging { opacity: 0.55; border: 2px dashed #0369a1; }
+    .card.drag-over { border-top: 3px solid #0369a1; }
+
     .badge {
       display: inline-block; font-size: 0.74rem; font-weight: 600;
-      background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 999px; margin-bottom: 6px;
+      background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 999px;
     }
     .badge-warn { background: #fef3c7; color: #92400e; }
     .badge-ok { background: #dcfce7; color: #166534; }
@@ -174,6 +187,7 @@
         <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
         <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
         <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
+        <button type="button" class="tab-btn role-admin" data-tab="notes" style="display: none;">Notes & Brouillons</button>
         <button type="button" class="tab-btn role-admin" data-tab="parametres" style="display: none;">Paramètre</button>
       </nav>
 
@@ -183,9 +197,11 @@
           <div id="zone-notifications"></div>
 
           <h2>Événements à venir</h2>
+          <p class="status" style="margin-bottom: 6px;">Glissez la poignée ⠿ pour réordonner.</p>
           <div id="liste-evenements"></div>
 
           <h2>Sondages</h2>
+          <p class="status" style="margin-bottom: 6px;">Glissez la poignée ⠿ pour réordonner ou cliquez sur une option pour voter.</p>
           <div id="liste-sondages"></div>
 
           <div class="card">
@@ -314,7 +330,32 @@
           </details>
         </section>
 
-        <!-- ONGLET 4 : PARAMÈTRE (admin uniquement) -->
+        <!-- ONGLET 4 : NOTES & BROUILLONS (admin uniquement) -->
+        <section id="tab-notes" class="tab-panel" style="display: none;">
+          <h2>Notes & Brouillons Admin</h2>
+          <form id="form-creer-note" class="card">
+            <div class="field">
+              <label for="note-titre">Titre</label>
+              <input id="note-titre" type="text" placeholder="Ex : Idée sortie d'été, Brouillon annonce..." required />
+            </div>
+            <div class="field">
+              <label for="note-type">Catégorie</label>
+              <select id="note-type">
+                <option value="note">Note personnelle</option>
+                <option value="brouillon_evenement">Brouillon d'événement</option>
+                <option value="brouillon_notif">Brouillon de notification</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="note-contenu">Contenu</label>
+              <textarea id="note-contenu" rows="3" placeholder="Écrivez vos notes ou brouillons ici..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary">Enregistrer la note</button>
+          </form>
+          <div id="liste-notes-admin"></div>
+        </section>
+
+        <!-- ONGLET 5 : PARAMÈTRE (admin uniquement) -->
         <section id="tab-parametres" class="tab-panel" style="display: none;">
           <h2>Paramètres de l'application</h2>
           <form id="form-parametres" class="card">
@@ -421,7 +462,196 @@
 
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === cible));
       document.querySelectorAll(".tab-panel").forEach((p) => {
-        p.style.display = (p.id === `tab-${cible}`) ? "block" : "none"; }); }  document.querySelectorAll(".tab-btn").forEach((btn) => { btn.addEventListener("click", () => ouvrirOnglet(btn.dataset.tab)); });  // --- SLIDE GAUCHE <-> DROITE ENTRE ONGLETS --- let gestureStartX = null; let gestureStartY = null; let gesturePointerId = null;  function commencerGeste(x, y, pointerId = null) { gestureStartX = x; gestureStartY = y; gesturePointerId = pointerId; }  function terminerGeste(x, y) { if (gestureStartX === null \vert{}\vert{} gestureStartY === null) return; const dx = x - gestureStartX; const dy = y - gestureStartY; gestureStartX = null; gestureStartY = null; gesturePointerId = null;  if (Math.abs(dy) > Math.abs(dx) \vert{}\vert{} Math.abs(dx) < 60) return;  const visibles = getOngletsVisibles(); if (visibles.length < 2) return;  const actifBtn = document.querySelector(".tab-btn.active"); const currentIndex = actifBtn ? visibles.indexOf(actifBtn.dataset.tab) : 0; if (currentIndex === -1) return;  const nextIndex = dx < 0 ? Math.min(visibles.length - 1, currentIndex + 1) : Math.max(0, currentIndex - 1);  if (nextIndex !== currentIndex) { ouvrirOnglet(visibles[nextIndex]); } }  swipeZoneEl.addEventListener("touchstart", (e) => { if (e.touches.length === 1) { commencerGeste(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: true });  swipeZoneEl.addEventListener("touchend", (e) => { if (e.changedTouches.length === 1) { terminerGeste(e.changedTouches[0].clientX, e.changedTouches[0].clientY); } }, { passive: true });  swipeZoneEl.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0) { commencerGeste(e.clientX, e.clientY, e.pointerId); } });  swipeZoneEl.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && gesturePointerId === e.pointerId) { terminerGeste(e.clientX, e.clientY); } });  // --- CHARGEMENT PAGE PRINCIPAL --- async function chargerNotifications() { const zone = document.getElementById("zone-notifications"); const { data } = await supabaseClient .from("notifications") .select("id, titre, message, created_at") .order("created_at", { ascending: false }) .limit(3);  zone.innerHTML = ""; (data \vert{}\vert{} []).forEach((n) => { const div = document.createElement("div"); div.className = "notif-banner"; div.innerHTML = `<strong>🔔 ${n.titre}</strong><br>${n.message}`; zone.appendChild(div); }); }  async function chargerEvenementsFuturs() { const listeEl = document.getElementById("liste-evenements"); const maintenant = new Date().toISOString();  const { data, error } = await supabaseClient .from("evenements") .select("id, titre, date_debut, lieu, description, valide_par_admin") .eq("valide_par_admin", true) .gte("date_debut", maintenant) .order("date_debut", { ascending: true });  if (error) { statusEl.textContent = "Erreur événements : " + error.message; return; }  statusEl.textContent = `${data.length} événement(s) à venir`;
+        p.style.display = (p.id === `tab-${cible}`) ? "block" : "none";
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => ouvrirOnglet(btn.dataset.tab));
+    });
+
+    // --- SLIDE GAUCHE <-> DROITE ENTRE ONGLETS ---
+    let gestureStartX = null;
+    let gestureStartY = null;
+    let gesturePointerId = null;
+
+    function commencerGeste(x, y, pointerId = null) {
+      gestureStartX = x;
+      gestureStartY = y;
+      gesturePointerId = pointerId;
+    }
+
+    function terminerGeste(x, y) {
+      if (gestureStartX === null || gestureStartY === null) return;
+      const dx = x - gestureStartX;
+      const dy = y - gestureStartY;
+      gestureStartX = null;
+      gestureStartY = null;
+      gesturePointerId = null;
+
+      if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) < 60) return;
+
+      const visibles = getOngletsVisibles();
+      if (visibles.length < 2) return;
+
+      const actifBtn = document.querySelector(".tab-btn.active");
+      const currentIndex = actifBtn ? visibles.indexOf(actifBtn.dataset.tab) : 0;
+      if (currentIndex === -1) return;
+
+      const nextIndex = dx < 0
+        ? Math.min(visibles.length - 1, currentIndex + 1)
+        : Math.max(0, currentIndex - 1);
+
+      if (nextIndex !== currentIndex) {
+        ouvrirOnglet(visibles[nextIndex]);
+      }
+    }
+
+    swipeZoneEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1 && !e.target.closest(".drag-handle")) {
+        commencerGeste(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    swipeZoneEl.addEventListener("touchend", (e) => {
+      if (e.changedTouches.length === 1) {
+        terminerGeste(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
+    }, { passive: true });
+
+    swipeZoneEl.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest(".drag-handle")) {
+        commencerGeste(e.clientX, e.clientY, e.pointerId);
+      }
+    });
+
+    swipeZoneEl.addEventListener("pointerup", (e) => {
+      if (e.pointerType === "mouse" && gesturePointerId === e.pointerId) {
+        terminerGeste(e.clientX, e.clientY);
+      }
+    });
+
+    // --- DRAG & DROP SUR CONTENEUR (SOURIS + TACTILE) ---
+    function activerDragAndDrop(containerEl, tableName, onReordered) {
+      let draggedCard = null;
+
+      containerEl.addEventListener("dragstart", (e) => {
+        const card = e.target.closest(".card[data-id]");
+        if (!card) return;
+        draggedCard = card;
+        card.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+      });
+
+      containerEl.addEventListener("dragover", (e) => {
+        if (!draggedCard) return;
+        e.preventDefault();
+        const cible = e.target.closest(".card[data-id]");
+        containerEl.querySelectorAll(".card.drag-over").forEach((c) => c.classList.remove("drag-over"));
+        if (cible && cible !== draggedCard) {
+          cible.classList.add("drag-over");
+        }
+      });
+
+      containerEl.addEventListener("drop", async (e) => {
+        if (!draggedCard) return;
+        e.preventDefault();
+        const cible = e.target.closest(".card[data-id]");
+        containerEl.querySelectorAll(".card.drag-over").forEach((c) => c.classList.remove("drag-over"));
+        if (cible && cible !== draggedCard) {
+          const rect = cible.getBoundingClientRect();
+          const avant = e.clientY < rect.top + rect.height / 2;
+          containerEl.insertBefore(draggedCard, avant ? cible : cible.nextSibling);
+          await sauvegarderOrdreConteneur(containerEl, tableName, onReordered);
+        }
+      });
+
+      containerEl.addEventListener("dragend", () => {
+        if (draggedCard) draggedCard.classList.remove("dragging");
+        draggedCard = null;
+        containerEl.querySelectorAll(".card.drag-over").forEach((c) => c.classList.remove("drag-over"));
+      });
+
+      // Support tactile via la poignée .drag-handle
+      let touchCard = null;
+      containerEl.addEventListener("touchstart", (e) => {
+        const handle = e.target.closest(".drag-handle");
+        if (!handle) return;
+        const card = handle.closest(".card[data-id]");
+        if (!card) return;
+        touchCard = card;
+        card.classList.add("dragging");
+      }, { passive: true });
+
+      containerEl.addEventListener("touchmove", (e) => {
+        if (!touchCard || e.touches.length !== 1) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        const sousDoigt = document.elementFromPoint(touch.clientX, touch.clientY);
+        const cible = sousDoigt ? sousDoigt.closest(".card[data-id]") : null;
+        containerEl.querySelectorAll(".card.drag-over").forEach((c) => c.classList.remove("drag-over"));
+        if (cible && cible !== touchCard && containerEl.contains(cible)) {
+          cible.classList.add("drag-over");
+          const rect = cible.getBoundingClientRect();
+          const avant = touch.clientY < rect.top + rect.height / 2;
+          containerEl.insertBefore(touchCard, avant ? cible : cible.nextSibling);
+        }
+      }, { passive: false });
+
+      containerEl.addEventListener("touchend", async () => {
+        if (!touchCard) return;
+        touchCard.classList.remove("dragging");
+        touchCard = null;
+        containerEl.querySelectorAll(".card.drag-over").forEach((c) => c.classList.remove("drag-over"));
+        await sauvegarderOrdreConteneur(containerEl, tableName, onReordered);
+      });
+    }
+
+    async function sauvegarderOrdreConteneur(containerEl, tableName, onReordered) {
+      const cartes = Array.from(containerEl.querySelectorAll(".card[data-id]"));
+      for (let i = 0; i < cartes.length; i++) {
+        const id = cartes[i].dataset.id;
+        await supabaseClient.from(tableName).update({ ordre_affichage: i }).eq("id", id);
+      }
+      if (onReordered) await onReordered();
+    }
+
+    // --- CHARGEMENT PAGE PRINCIPAL ---
+    async function chargerNotifications() {
+      const zone = document.getElementById("zone-notifications");
+      const { data } = await supabaseClient
+        .from("notifications")
+        .select("id, titre, message, created_at")
+        .order("created_at", { ascending: false })
+        .limit(3);
+
+      zone.innerHTML = "";
+      (data || []).forEach((n) => {
+        const div = document.createElement("div");
+        div.className = "notif-banner";
+        div.innerHTML = `<strong>🔔 ${n.titre}</strong><br>${n.message}`;
+        zone.appendChild(div);
+      });
+    }
+
+    async function chargerEvenementsFuturs() {
+      const listeEl = document.getElementById("liste-evenements");
+      const maintenant = new Date().toISOString();
+
+      const { data, error } = await supabaseClient
+        .from("evenements")
+        .select("id, titre, date_debut, lieu, description, valide_par_admin, ordre_affichage")
+        .eq("valide_par_admin", true)
+        .gte("date_debut", maintenant)
+        .order("ordre_affichage", { ascending: true })
+        .order("date_debut", { ascending: true });
+
+      if (error) {
+        statusEl.textContent = "Erreur événements : " + error.message;
+        return;
+      }
+
+      statusEl.textContent = `${data.length} événement(s) à venir`;
       listeEl.innerHTML = data.length === 0
         ? '<div class="card"><p class="status">Aucun événement validé à venir.</p></div>'
         : "";
@@ -430,8 +660,13 @@
         const dateStr = new Date(ev.date_debut).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
         const card = document.createElement("div");
         card.className = "card";
+        card.dataset.id = ev.id;
+        card.draggable = true;
         card.innerHTML = `
-          <span class="badge badge-ok">Validé</span>
+          <div class="card-header-drag">
+            <span class="badge badge-ok">Validé</span>
+            <span class="drag-handle" title="Glisser pour déplacer">⠿</span>
+          </div>
           <h3>${ev.titre}</h3>
           <div class="status">📅 ${dateStr}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
           <p style="margin:0;font-size:0.9rem;">${ev.description || ""}</p>
@@ -444,8 +679,9 @@
       const conteneur = document.getElementById("liste-sondages");
       const { data: sondages, error } = await supabaseClient
         .from("sondages")
-        .select("id, question, choix_multiple, options_sondage(id, libelle), reponses_sondage(id, option_id, user_id)")
+        .select("id, question, choix_multiple, ordre_affichage, options_sondage(id, libelle), reponses_sondage(id, option_id, user_id)")
         .eq("actif", true)
+        .order("ordre_affichage", { ascending: true })
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -462,8 +698,13 @@
         const mesVotes = (s.reponses_sondage || []).filter((r) => r.user_id === utilisateurCourant.id);
         const card = document.createElement("div");
         card.className = "card";
+        card.dataset.id = s.id;
+        card.draggable = true;
         card.innerHTML = `
-          <span class="badge">${estMultiple ? "Choix multiple" : "Choix unique"}</span>
+          <div class="card-header-drag">
+            <span class="badge">${estMultiple ? "Choix multiple" : "Choix unique"}</span>
+            <span class="drag-handle" title="Glisser pour déplacer">⠿</span>
+          </div>
           <h3>📊 ${s.question}</h3>
         `;
 
@@ -504,6 +745,9 @@
       });
     }
 
+    activerDragAndDrop(document.getElementById("liste-evenements"), "evenements", chargerEvenementsFuturs);
+    activerDragAndDrop(document.getElementById("liste-sondages"), "sondages", chargerSondages);
+
     // --- MODIFICATION MOT DE PASSE UTILISATEUR CONNECTÉ ---
     async function changerMonMotDePasse(nouveauMotDePasse) {
       const passStatus = document.getElementById("password-change-status");
@@ -511,9 +755,7 @@
         passStatus.textContent = "Le mot de passe doit contenir au moins 6 caractères.";
         return;
       }
-      const { error } = await supabaseClient.auth.updateUser({
-        password: nouveauMotDePasse
-      });
+      const { error } = await supabaseClient.auth.updateUser({ password: nouveauMotDePasse });
       if (error) {
         passStatus.textContent = "Erreur lors du changement de mot de passe : " + error.message;
         return;
@@ -534,13 +776,8 @@
         alert("Saisissez d'abord votre adresse e-mail dans le champ ci-dessus.");
         return;
       }
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.href
-      });
-      if (error) {
-        alert("Erreur : " + error.message);
-        return;
-      }
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+      if (error) { alert("Erreur : " + error.message); return; }
       alert("Si un compte existe avec cette adresse, un lien de réinitialisation vient d'être envoyé.");
     });
 
@@ -581,7 +818,7 @@
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <h3>📅 ${dateFr}${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
+          <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
           <div class="grid-2">
             <div class="field">
               <label>Présent ce jour ?</label>
@@ -613,6 +850,96 @@
       });
     }
 
+    // --- CHARGEMENT NOTES & BROUILLONS ADMIN ---
+    async function chargerNotesAdmin() {
+      const conteneur = document.getElementById("liste-notes-admin");
+      const { data: notes, error } = await supabaseClient
+        .from("notes_admin")
+        .select("id, titre, contenu, type_note, updated_at")
+        .order("updated_at", { ascending: false });
+
+      if (error) {
+        conteneur.innerHTML = `<div class="card"><p class="status">Erreur notes : ${error.message}</p></div>`;
+        return;
+      }
+
+      conteneur.innerHTML = (!notes || notes.length === 0)
+        ? '<div class="card"><p class="status">Aucune note ou brouillon enregistré.</p></div>'
+        : "";
+
+      (notes || []).forEach((n) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const labelType = n.type_note === "brouillon_evenement"
+          ? "Brouillon événement"
+          : n.type_note === "brouillon_notif"
+          ? "Brouillon notification"
+          : "Note";
+
+        card.innerHTML = `
+          <span class="badge">${labelType}</span>
+          <h3>${n.titre}</h3>
+          <p style="margin:6px 0 10px;font-size:0.9rem;white-space:pre-line;">${n.contenu || ""}</p>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-note">Modifier</button>
+            ${n.type_note === "brouillon_notif" ? '<button type="button" class="btn-secondary btn-send-brouillon-notif">Publier en notification</button>' : ""}
+            <button type="button" class="btn-danger btn-del-note">Supprimer</button>
+          </div>
+        `;
+
+        card.querySelector(".btn-edit-note").addEventListener("click", async () => {
+          const nouveauTitre = prompt("Titre :", n.titre);
+          if (nouveauTitre === null || !nouveauTitre.trim()) return;
+          const nouveauContenu = prompt("Contenu :", n.contenu || "");
+          if (nouveauContenu === null) return;
+
+          const { error: updErr } = await supabaseClient
+            .from("notes_admin")
+            .update({ titre: nouveauTitre.trim(), contenu: nouveauContenu, updated_at: new Date().toISOString() })
+            .eq("id", n.id);
+          if (updErr) { alert("Erreur : " + updErr.message); return; }
+          await chargerNotesAdmin();
+        });
+
+        const btnPubNotif = card.querySelector(".btn-send-brouillon-notif");
+        if (btnPubNotif) {
+          btnPubNotif.addEventListener("click", async () => {
+            const { error: pubErr } = await supabaseClient.from("notifications").insert({
+              titre: n.titre,
+              message: n.contenu || n.titre,
+              cible_role: "tous",
+              cree_par: utilisateurCourant.id
+            });
+            if (pubErr) { alert("Erreur publication : " + pubErr.message); return; }
+            await chargerNotifications();
+            alert("Brouillon publié en notification !");
+          });
+        }
+
+        card.querySelector(".btn-del-note").addEventListener("click", async () => {
+          if (!confirm(`Supprimer « ${n.titre} » ?`)) return;
+          const { error: delErr } = await supabaseClient.from("notes_admin").delete().eq("id", n.id);
+          if (delErr) { alert("Erreur : " + delErr.message); return; }
+          await chargerNotesAdmin();
+        });
+
+        conteneur.appendChild(card);
+      });
+    }
+
+    document.getElementById("form-creer-note").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabaseClient.from("notes_admin").insert({
+        titre: document.getElementById("note-titre").value.trim(),
+        type_note: document.getElementById("note-type").value,
+        contenu: document.getElementById("note-contenu").value.trim(),
+        cree_par: utilisateurCourant.id
+      });
+      if (error) { alert("Erreur enregistrement note : " + error.message); return; }
+      e.target.reset();
+      await chargerNotesAdmin();
+    });
+
     // --- CHARGEMENT PAGE ADMINISTRATEUR ---
     async function chargerPageAdmin() {
       const listeM = document.getElementById("admin-membres-liste");
@@ -631,7 +958,7 @@
         row.innerHTML = `
           <div>
             <strong>${m.nom_affichage || m.email || "Membre"}</strong>
-            <div class="status" style="margin:0;">${m.famille \vert{}\vert{} ""} — <em>${m.statut === "en_attente" ? "⏳ En attente" : "✅ Validé"}</em></div>
+            <div class="status" style="margin:0;">${m.famille || ""} — <em>${m.statut === "en_attente" ? "⏳ En attente" : "✅ Validé"}</em></div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <select class="sel-role">
@@ -731,4 +1058,288 @@
         const box = document.createElement("div");
         box.className = "admin-card-item";
         box.innerHTML = `
-          <div>📅 <strong>${j.date_jour}</strong>${j.libelle ? "— " + j.libelle
+          <div>📅 <strong>${j.date_jour}</strong> ${j.libelle ? "— " + j.libelle : ""}</div>
+          <div class="status" style="margin:2px 0;">${premierChoixPres} (Présents) : ${presents} | ${premierChoixAcc} (Accueil) : ${accueils}</div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-jour">Modifier</button>
+            <button type="button" class="btn-danger btn-del-jour">Supprimer</button>
+          </div>
+        `;
+
+        box.querySelector(".btn-edit-jour").addEventListener("click", async () => {
+          const nouvelleDate = prompt("Nouvelle date (AAAA-MM-JJ) :", j.date_jour);
+          if (nouvelleDate === null || !nouvelleDate.trim()) return;
+          const nouveauLibelle = prompt("Nouveau libellé :", j.libelle || "");
+          if (nouveauLibelle === null) return;
+
+          const { error } = await supabaseClient.from("jours_disponibilite").update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() }).eq("id", j.id);
+          if (error) { alert("Erreur modification jour KeyUser : " + error.message); return; }
+          await chargerPageAdmin();
+          await chargerPageKeyUser();
+        });
+
+        box.querySelector(".btn-del-jour").addEventListener("click", async () => {
+          if (!confirm(`Supprimer le jour ${j.date_jour} ${j.libelle || ""} et les réponses associées ?`)) return;
+          const { error } = await supabaseClient.from("jours_disponibilite").delete().eq("id", j.id);
+          if (error) { alert("Erreur suppression jour KeyUser : " + error.message); return; }
+          await chargerPageAdmin();
+          await chargerPageKeyUser();
+        });
+
+        syntheseEl.appendChild(box);
+      });
+
+      const adminSondagesEl = document.getElementById("admin-sondages-liste");
+      const { data: sondagesAdmin } = await supabaseClient
+        .from("sondages")
+        .select("id, question, choix_multiple, actif")
+        .order("created_at", { ascending: false });
+
+      adminSondagesEl.innerHTML = "";
+      (sondagesAdmin || []).forEach((s) => {
+        const box = document.createElement("div");
+        box.className = "admin-card-item";
+        box.innerHTML = `
+          <div><strong>${s.question}</strong></div>
+          <div class="status" style="margin:2px 0;">${s.choix_multiple ? "Choix multiple" : "Choix unique"}</div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-sondage">Modifier</button>
+            <button type="button" class="btn-danger btn-del-sondage">Supprimer</button>
+          </div>
+        `;
+
+        box.querySelector(".btn-edit-sondage").addEventListener("click", async () => {
+          const nouvelleQuestion = prompt("Nouvelle question du sondage :", s.question);
+          if (nouvelleQuestion === null || !nouvelleQuestion.trim()) return;
+          const modeMultiple = confirm("Autoriser plusieurs choix ? (OK = Choix multiple, Annuler = Choix unique)");
+
+          const { error } = await supabaseClient.from("sondages").update({ question: nouvelleQuestion.trim(), choix_multiple: modeMultiple }).eq("id", s.id);
+          if (error) { alert("Erreur modification sondage : " + error.message); return; }
+          await chargerPageAdmin();
+          await chargerSondages();
+        });
+
+        box.querySelector(".btn-del-sondage").addEventListener("click", async () => {
+          if (!confirm(`Supprimer le sondage « ${s.question} » et tous ses votes ?`)) return;
+          const { error } = await supabaseClient.from("sondages").delete().eq("id", s.id);
+          if (error) { alert("Erreur suppression sondage : " + error.message); return; }
+          await chargerPageAdmin();
+          await chargerSondages();
+        });
+
+        adminSondagesEl.appendChild(box);
+      });
+    }
+
+    // --- FORMULAIRE PARAMÈTRES ADMIN ---
+    document.getElementById("form-parametres").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const saveMsg = document.getElementById("param-save-status");
+      const nomGroupe = document.getElementById("param-nom-groupe").value.trim() || "Mon Groupe";
+      const optsPresence = document.getElementById("param-options-presence").value.split(",").map((x) => x.trim()).filter(Boolean);
+      const optsAccueil = document.getElementById("param-options-accueil").value.split(",").map((x) => x.trim()).filter(Boolean);
+
+      if (!optsPresence.length || !optsAccueil.length) {
+        saveMsg.textContent = "Ajoutez au moins un choix pour chaque combobox.";
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from("parametres_groupe")
+        .update({ nom_groupe: nomGroupe, options_presence: optsPresence, options_accueil: optsAccueil, updated_at: new Date().toISOString() })
+        .eq("id", 1);
+
+      if (error) { saveMsg.textContent = "Erreur : " + error.message; return; }
+
+      parametresApp = { nom_groupe: nomGroupe, options_presence: optsPresence, options_accueil: optsAccueil };
+      appliquerNomGroupe(nomGroupe);
+      saveMsg.textContent = "Paramètres enregistrés ✓";
+      await chargerPageKeyUser();
+      await chargerPageAdmin();
+    });
+
+    // --- AUTRES FORMULAIRES ADMIN ---
+    document.getElementById("form-creer-evenement").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabaseClient.from("evenements").insert({
+        titre: document.getElementById("ev-titre").value.trim(),
+        date_debut: new Date(document.getElementById("ev-date").value).toISOString(),
+        lieu: document.getElementById("ev-lieu").value.trim(),
+        description: document.getElementById("ev-desc").value.trim(),
+        valide_par_admin: document.getElementById("ev-valide").checked,
+        cree_par: utilisateurCourant.id
+      });
+      if (error) { alert("Erreur création événement : " + error.message); return; }
+      e.target.reset();
+      await chargerPageAdmin();
+      await chargerEvenementsFuturs();
+      alert("Événement enregistré !");
+    });
+
+    document.getElementById("form-creer-jour").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabaseClient.from("jours_disponibilite").insert({
+        date_jour: document.getElementById("jour-date").value,
+        libelle: document.getElementById("jour-libelle").value.trim(),
+        cree_par: utilisateurCourant.id
+      });
+      if (error) { alert("Erreur création jour : " + error.message); return; }
+      e.target.reset();
+      await chargerPageAdmin();
+      await chargerPageKeyUser();
+      alert("Jour ajouté pour les KeyUsers !");
+    });
+
+    document.getElementById("form-creer-sondage").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const question = document.getElementById("sondage-question").value.trim();
+      const options = document.getElementById("sondage-options").value.split(",").map((o) => o.trim()).filter(Boolean);
+      const choixMultiple = document.getElementById("sondage-multiple").checked;
+
+      const { data: sondage, error } = await supabaseClient
+        .from("sondages")
+        .insert({ question, choix_multiple: choixMultiple, cree_par: utilisateurCourant.id })
+        .select("id")
+        .single();
+
+      if (error) { alert("Erreur création sondage : " + error.message); return; }
+
+      if (sondage && options.length > 0) {
+        const { error: optError } = await supabaseClient.from("options_sondage").insert(
+          options.map((libelle) => ({ sondage_id: sondage.id, libelle }))
+        );
+        if (optError) { alert("Erreur ajout options sondage : " + optError.message); return; }
+      }
+      e.target.reset();
+      await chargerPageAdmin();
+      await chargerSondages();
+      alert("Sondage publié !");
+    });
+
+    document.getElementById("form-envoyer-notif").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabaseClient.from("notifications").insert({
+        titre: document.getElementById("notif-titre").value.trim(),
+        message: document.getElementById("notif-message").value.trim(),
+        cible_role: document.getElementById("notif-cible").value,
+        cree_par: utilisateurCourant.id
+      });
+      if (error) { alert("Erreur envoi notification : " + error.message); return; }
+      e.target.reset();
+      await chargerNotifications();
+      alert("Notification envoyée !");
+    });
+
+    // --- GESTION DE SESSION ---
+    async function initialiserSession(session) {
+      await chargerParametres();
+
+      if (!session || !session.user) {
+        authContainerEl.style.display = "block";
+        pendingBoxEl.style.display = "none";
+        appContentEl.style.display = "none";
+        statusEl.textContent = "Connectez-vous ou demandez la création de votre compte.";
+        return;
+      }
+
+      utilisateurCourant = session.user;
+      authContainerEl.style.display = "none";
+
+      const { data: membre, error } = await supabaseClient
+        .from("membres_groupe")
+        .select("nom_affichage, famille, role, statut")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (error || !membre || membre.statut !== "valide") {
+        pendingBoxEl.style.display = "block";
+        appContentEl.style.display = "none";
+        statusEl.textContent = error ? "Erreur profil : " + error.message : "Compte en attente de validation par l'administrateur.";
+        return;
+      }
+
+      pendingBoxEl.style.display = "none";
+      appContentEl.style.display = "block";
+      roleUtilisateur = membre.role || "read_only";
+      userInfoEl.textContent = `${membre.nom_affichage || session.user.email} (${roleUtilisateur})`;
+
+      appliquerDroitsOnglets(roleUtilisateur);
+      ouvrirOnglet("principal");
+
+      await chargerNotifications();
+      await chargerEvenementsFuturs();
+      await chargerSondages();
+
+      if (roleUtilisateur === "sub_admin" || roleUtilisateur === "admin") {
+        await chargerPageKeyUser();
+      }
+      if (roleUtilisateur === "admin") {
+        await chargerPageAdmin();
+        await chargerNotesAdmin();
+      }
+    }
+
+    loginBoxEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusEl.textContent = "Connexion en cours...";
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: document.getElementById("login-email").value.trim(),
+        password: document.getElementById("login-password").value
+      });
+      if (error) { statusEl.textContent = "Échec de connexion : " + error.message; return; }
+      await initialiserSession(data.session);
+    });
+
+    signupBoxEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nom = document.getElementById("signup-nom").value.trim();
+      const famille = document.getElementById("signup-famille").value.trim();
+      const email = document.getElementById("signup-email").value.trim();
+      const password = document.getElementById("signup-password").value;
+
+      statusEl.textContent = "Envoi de votre demande...";
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+
+      if (error || !data.user) {
+        statusEl.textContent = "Erreur inscription : " + (error ? error.message : "Compte non créé");
+        return;
+      }
+
+      const { error: memError } = await supabaseClient.from("membres_groupe").insert({
+        user_id: data.user.id,
+        email,
+        nom_affichage: nom,
+        famille: famille || null,
+        role: "read_only",
+        statut: "en_attente"
+      });
+      if (memError) { statusEl.textContent = "Erreur création profil : " + memError.message; return; }
+
+      await supabaseClient.from("notifications").insert({
+        titre: "Nouvelle demande de compte",
+        message: `${nom} (${email}) demande l'accès à ${parametresApp.nom_groupe}.`,
+        cible_role: "admin",
+        cree_par: data.user.id
+      });
+
+      await initialiserSession(data.session);
+    });
+
+    const deconnecter = async () => {
+      await supabaseClient.auth.signOut();
+      await initialiserSession(null);
+    };
+    document.getElementById("btn-logout").addEventListener("click", deconnecter);
+    document.getElementById("btn-logout-pending").addEventListener("click", deconnecter);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    (async () => {
+      const { data } = await supabaseClient.auth.getSession();
+      await initialiserSession(data ? data.session : null);
+    })();
+  </script>
+</body>
+</html>
