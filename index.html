@@ -229,15 +229,23 @@
 
         <!-- ONGLET 2 : KEYUSER (sub_admin et admin) -->
         <section id="tab-keyuser" class="tab-panel" style="display: none;">
-          <h2>Mes disponibilités et accueil</h2>
-          <p class="status">Indiquez pour chaque date proposée par l'administrateur votre réponse pour la présence et l'accueil dans votre foyer.</p>
+          <h2>Samedis après-midi — Disponibilités et accueil</h2>
+          <p class="status">Tous les samedis après-midi sont générés automatiquement sur 2 mois à l'avance. Répondez aux deux questions pour chaque date.</p>
+
+          <div id="keyuser-admin-tools" class="card" style="display: none;">
+            <h3>Planning des samedis après-midi (2 mois)</h3>
+            <p class="status" style="margin-bottom: 8px;">La génération s'exécute automatiquement au chargement. Cliquez ci-dessous si vous souhaitez réintégrer des dates supprimées.</p>
+            <button type="button" id="btn-generer-samedis-2mois" class="btn-secondary">Forcer la régénération (2 mois à l'avance)</button>
+            <div id="samedis-gen-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+          </div>
+
           <div id="keyuser-jours-liste"></div>
         </section>
 
         <!-- ONGLET 3 : À DÉCIDER (admin uniquement) -->
         <section id="tab-adecider" class="tab-panel" style="display: none;">
-          <h2>À décider — Réponses des KeyUsers</h2>
-          <p class="status">Choisissez qui a répondu <strong>Oui</strong> à une date donnée pour créer et valider l'événement directement sur la page <strong>Principal</strong>.</p>
+          <h2>À décider — Choix du foyer d'accueil</h2>
+          <p class="status">Le critère principal est le <strong>foyer d'accueil</strong> ayant répondu <strong>Oui</strong> à la date proposée. Validez pour publier l'événement sur <strong>Principal</strong>.</p>
           <div id="adecider-liste"></div>
         </section>
 
@@ -266,7 +274,7 @@
                   <input id="ev-date" type="datetime-local" required />
                 </div>
                 <div class="field">
-                  <label>Lieu</label>
+                  <label>Lieu / Foyer</label>
                   <input id="ev-lieu" type="text" />
                 </div>
                 <div class="field">
@@ -284,16 +292,17 @@
           </details>
 
           <details class="expander-box">
-            <summary class="expander-summary">3. Jours proposés aux KeyUsers & réponses</summary>
+            <summary class="expander-summary">3. Samedis proposés aux KeyUsers & réponses</summary>
             <div class="expander-body">
+              <button type="button" id="btn-generer-samedis-admin" class="btn-secondary" style="margin-bottom: 10px;">Forcer la régénération des samedis (2 mois)</button>
               <form id="form-creer-jour">
                 <div class="field">
                   <label>Date proposée</label>
                   <input id="jour-date" type="date" required />
                 </div>
                 <div class="field">
-                  <label>Libellé (ex : Samedi midi, Week-end...)</label>
-                  <input id="jour-libelle" type="text" />
+                  <label>Libellé (ex : Samedi après-midi)</label>
+                  <input id="jour-libelle" type="text" value="Samedi après-midi" />
                 </div>
                 <button type="submit" class="btn-primary">Ajouter ce jour</button>
               </form>
@@ -324,7 +333,7 @@
           </details>
 
           <details class="expander-box">
-            <summary class="expander-summary">5. Envoyer une notification aux membres</summary>
+            <summary class="expander-summary">5. Envoyer et gérer les notifications</summary>
             <div class="expander-body">
               <form id="form-envoyer-notif">
                 <div class="field">
@@ -345,6 +354,7 @@
                 </div>
                 <button type="submit" class="btn-primary">Envoyer la notification</button>
               </form>
+              <div id="admin-notifs-liste" style="margin-top: 12px;"></div>
             </div>
           </details>
         </section>
@@ -474,6 +484,10 @@
       document.querySelectorAll('.tab-btn.role-admin').forEach((btn) => {
         btn.style.display = (role === "admin") ? "inline-block" : "none";
       });
+      const keyuserAdminTools = document.getElementById("keyuser-admin-tools");
+      if (keyuserAdminTools) {
+        keyuserAdminTools.style.display = (role === "admin") ? "block" : "none";
+      }
     }
 
     function ouvrirOnglet(nom) {
@@ -698,6 +712,76 @@
       pushStatus.textContent = "Notifications push activées sur cet appareil ✓";
     });
 
+    // --- MODIFICATION / SUPPRESSION NOTIFICATION ---
+    async function modifierNotification(notif) {
+      const nouveauTitre = prompt("Nouveau titre de la notification :", notif.titre);
+      if (nouveauTitre === null || !nouveauTitre.trim()) return;
+      const nouveauMessage = prompt("Nouveau message :", notif.message || "");
+      if (nouveauMessage === null) return;
+
+      const { error } = await supabaseClient
+        .from("notifications")
+        .update({ titre: nouveauTitre.trim(), message: nouveauMessage.trim() })
+        .eq("id", notif.id);
+
+      if (error) {
+        alert("Erreur modification notification : " + error.message);
+        return;
+      }
+      await chargerNotifications();
+      if (roleUtilisateur === "admin") {
+        await chargerNotificationsAdmin();
+      }
+    }
+
+    async function supprimerNotification(notif) {
+      if (!confirm(`Supprimer la notification « ${notif.titre} » ?`)) return;
+      const { error } = await supabaseClient.from("notifications").delete().eq("id", notif.id);
+      if (error) {
+        alert("Erreur suppression notification : " + error.message);
+        return;
+      }
+      await chargerNotifications();
+      if (roleUtilisateur === "admin") {
+        await chargerNotificationsAdmin();
+      }
+    }
+
+    async function chargerNotificationsAdmin() {
+      const conteneur = document.getElementById("admin-notifs-liste");
+      if (!conteneur) return;
+      const { data, error } = await supabaseClient
+        .from("notifications")
+        .select("id, titre, message, cible_role, created_at")
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (error) {
+        conteneur.innerHTML = `<div class="status">Erreur : ${error.message}</div>`;
+        return;
+      }
+
+      conteneur.innerHTML = (!data || data.length === 0)
+        ? '<div class="status">Aucune notification enregistrée.</div>'
+        : "";
+
+      (data || []).forEach((n) => {
+        const box = document.createElement("div");
+        box.className = "admin-card-item";
+        box.innerHTML = `
+          <div><strong>🔔 ${n.titre}</strong> <span class="badge">${n.cible_role || "tous"}</span></div>
+          <div class="status" style="margin:4px 0;">${n.message || ""}</div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-notif-adm">Modifier</button>
+            <button type="button" class="btn-danger btn-del-notif-adm">Supprimer</button>
+          </div>
+        `;
+        box.querySelector(".btn-edit-notif-adm").addEventListener("click", () => modifierNotification(n));
+        box.querySelector(".btn-del-notif-adm").addEventListener("click", () => supprimerNotification(n));
+        conteneur.appendChild(box);
+      });
+    }
+
     // --- CHARGEMENT PAGE PRINCIPAL ---
     async function chargerNotifications() {
       const zone = document.getElementById("zone-notifications");
@@ -705,13 +789,26 @@
         .from("notifications")
         .select("id, titre, message, created_at")
         .order("created_at", { ascending: false })
-        .limit(3);
+        .limit(5);
 
       zone.innerHTML = "";
       (data || []).forEach((n) => {
         const div = document.createElement("div");
         div.className = "notif-banner";
         div.innerHTML = `<strong>🔔 ${n.titre}</strong><br>${n.message}`;
+
+        if (roleUtilisateur === "admin") {
+          const actions = document.createElement("div");
+          actions.className = "actions-row";
+          actions.innerHTML = `
+            <button type="button" class="btn-secondary btn-edit-notif">Modifier</button>
+            <button type="button" class="btn-danger btn-del-notif">Supprimer</button>
+          `;
+          actions.querySelector(".btn-edit-notif").addEventListener("click", () => modifierNotification(n));
+          actions.querySelector(".btn-del-notif").addEventListener("click", () => supprimerNotification(n));
+          div.appendChild(actions);
+        }
+
         zone.appendChild(div);
       });
     }
@@ -873,12 +970,145 @@
         .join("");
     }
 
-    // --- CHARGEMENT PAGE KEYUSER (sub_admin) ---
+    // --- GÉNÉRATION AUTOMATIQUE DES SAMEDIS APRÈS-MIDI SUR 2 MOIS ---
+    function formaterDateLocaleAAAA_MM_JJ(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getSamedisIgnores() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem("samedis_ignores_auto") || "[]"));
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function ajouterSamediIgnore(dateStr) {
+      const set = getSamedisIgnores();
+      set.add(dateStr);
+      localStorage.setItem("samedis_ignores_auto", JSON.stringify([...set]));
+    }
+
+    function viderSamedisIgnores() {
+      localStorage.removeItem("samedis_ignores_auto");
+    }
+
+    async function genererSamedisDeuxMois(silencieux = false) {
+      const statusGen = document.getElementById("samedis-gen-status");
+      if (!silencieux) {
+        viderSamedisIgnores();
+        if (statusGen) statusGen.textContent = "Génération en cours...";
+      }
+
+      const debut = new Date();
+      debut.setHours(0, 0, 0, 0);
+
+      const fin = new Date(debut);
+      fin.setMonth(fin.getMonth() + 2);
+
+      const { data: existants, error: errRead } = await supabaseClient
+        .from("jours_disponibilite")
+        .select("date_jour");
+
+      if (errRead) return;
+
+      const datesExistantes = new Set((existants || []).map((j) => j.date_jour));
+      const ignores = silencieux ? getSamedisIgnores() : new Set();
+      const nouveauxSamedis = [];
+
+      const curseur = new Date(debut);
+      while (curseur <= fin) {
+        if (curseur.getDay() === 6) {
+          const dateStr = formaterDateLocaleAAAA_MM_JJ(curseur);
+          if (!datesExistantes.has(dateStr) && !ignores.has(dateStr)) {
+            nouveauxSamedis.push({
+              date_jour: dateStr,
+              libelle: "Samedi après-midi",
+              cree_par: utilisateurCourant.id
+            });
+          }
+        }
+        curseur.setDate(curseur.getDate() + 1);
+      }
+
+      if (nouveauxSamedis.length > 0) {
+        const { error } = await supabaseClient.from("jours_disponibilite").insert(nouveauxSamedis);
+        if (error) {
+          if (!silencieux) {
+            alert("Erreur génération samedis : " + error.message);
+            if (statusGen) statusGen.textContent = "Erreur lors de la génération.";
+          }
+          return;
+        }
+      }
+
+      if (!silencieux) {
+        const msg = nouveauxSamedis.length > 0
+          ? `${nouveauxSamedis.length} samedi(s) après-midi ajouté(s) sur 2 mois ✓`
+          : "Tous les samedis des 2 prochains mois sont déjà présents ✓";
+        if (statusGen) statusGen.textContent = msg;
+        alert(msg);
+        await chargerPageKeyUser();
+        if (roleUtilisateur === "admin") {
+          await chargerPageAdmin();
+          await chargerPageADecider();
+        }
+      }
+    }
+
+    document.getElementById("btn-generer-samedis-2mois").addEventListener("click", () => genererSamedisDeuxMois(false));
+    document.getElementById("btn-generer-samedis-admin").addEventListener("click", () => genererSamedisDeuxMois(false));
+
+    // --- MODIFICATION / SUPPRESSION D'UNE PROPOSITION DE JOUR ---
+    async function modifierJourProposition(j) {
+      const nouvelleDate = prompt("Nouvelle date (AAAA-MM-JJ) :", j.date_jour);
+      if (nouvelleDate === null || !nouvelleDate.trim()) return;
+      const nouveauLibelle = prompt("Nouveau libellé :", j.libelle || "Samedi après-midi");
+      if (nouveauLibelle === null) return;
+
+      const { error } = await supabaseClient
+        .from("jours_disponibilite")
+        .update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() })
+        .eq("id", j.id);
+
+      if (error) {
+        alert("Erreur modification date : " + error.message);
+        return;
+      }
+      if (nouvelleDate.trim() !== j.date_jour) {
+        ajouterSamediIgnore(j.date_jour);
+      }
+      await chargerPageKeyUser();
+      if (roleUtilisateur === "admin") {
+        await chargerPageAdmin();
+        await chargerPageADecider();
+      }
+    }
+
+    async function supprimerJourProposition(j) {
+      if (!confirm(`Supprimer la proposition du ${j.date_jour} ${j.libelle || ""} ?`)) return;
+      const { error } = await supabaseClient.from("jours_disponibilite").delete().eq("id", j.id);
+      if (error) {
+        alert("Erreur suppression date : " + error.message);
+        return;
+      }
+      ajouterSamediIgnore(j.date_jour);
+      await chargerPageKeyUser();
+      if (roleUtilisateur === "admin") {
+        await chargerPageAdmin();
+        await chargerPageADecider();
+      }
+    }
+
+    // --- CHARGEMENT PAGE KEYUSER (sub_admin et admin) ---
     async function chargerPageKeyUser() {
       const conteneur = document.getElementById("keyuser-jours-liste");
       const { data: jours } = await supabaseClient
         .from("jours_disponibilite")
-        .select("id, date_jour, libelle")
+        .select("id, date_jour, libelle, decidee")
         .order("date_jour", { ascending: true });
 
       const { data: mesDispos } = await supabaseClient
@@ -890,7 +1120,7 @@
       const defAcc = parametresApp.options_accueil[0] || "Oui";
 
       conteneur.innerHTML = (!jours || jours.length === 0)
-        ? '<div class="card"><p class="status">Aucune date proposée par l\'administrateur.</p></div>'
+        ? '<div class="card"><p class="status">Aucune date proposée pour le moment.</p></div>'
         : "";
 
       (jours || []).forEach((j) => {
@@ -914,6 +1144,18 @@
           <div class="status save-msg" style="margin:4px 0 0;"></div>
         `;
 
+        if (roleUtilisateur === "admin") {
+          const actions = document.createElement("div");
+          actions.className = "actions-row";
+          actions.innerHTML = `
+            <button type="button" class="btn-secondary btn-edit-sam">Modifier cette date</button>
+            <button type="button" class="btn-danger btn-del-sam">Supprimer cette date</button>
+          `;
+          actions.querySelector(".btn-edit-sam").addEventListener("click", () => modifierJourProposition(j));
+          actions.querySelector(".btn-del-sam").addEventListener("click", () => supprimerJourProposition(j));
+          card.appendChild(actions);
+        }
+
         const selP = card.querySelector(".sel-presence");
         const selA = card.querySelector(".sel-accueil");
         const msg = card.querySelector(".save-msg");
@@ -935,7 +1177,7 @@
       });
     }
 
-    // --- CHARGEMENT ONGLET « À DÉCIDER » (ADMIN) ---
+    // --- CHARGEMENT ONGLET « À DÉCIDER » (PRIORITÉ AU FOYER D'ACCUEIL) ---
     async function chargerPageADecider(afficherArchives = false) {
       const conteneur = document.getElementById("adecider-liste");
       let requete = supabaseClient
@@ -959,7 +1201,8 @@
 
       const profilsParUserId = {};
       (membres || []).forEach((m) => {
-        profilsParUserId[m.user_id] = m.nom_affichage || m.email || m.user_id;
+        const foyerLabel = m.famille ? `${m.famille} (${m.nom_affichage || m.email || m.user_id})` : (m.nom_affichage || m.email || m.user_id);
+        profilsParUserId[m.user_id] = foyerLabel;
       });
 
       const joursAvecReponses = (jours || []).filter((j) => (j.disponibilites_sub_admin || []).length > 0);
@@ -987,59 +1230,65 @@
         const reponses = j.disponibilites_sub_admin || [];
         const dateFr = new Date(j.date_jour + "T00:00:00").toLocaleDateString("fr-FR", { dateStyle: "full" });
 
-        const presentsOui = reponses.filter((r) => String(r.presence).toLowerCase() === "oui");
         const accueilsOui = reponses.filter((r) => String(r.accueil_foyer).toLowerCase() === "oui");
+        const presentsOui = reponses.filter((r) => String(r.presence).toLowerCase() === "oui");
 
         const card = document.createElement("div");
         card.className = "card";
 
         const lignesHtml = reponses.map((r) => {
           const nom = profilsParUserId[r.user_id] || r.user_id;
-          return `<div class="rep-line"><strong>${nom}</strong> — Présence : <strong>${r.presence}</strong> | Accueil foyer : <strong>${r.accueil_foyer}</strong></div>`;
+          return `<div class="rep-line">🏠 Accueil foyer : <strong>${r.accueil_foyer}</strong> — <strong>${nom}</strong> (Présent : ${r.presence})</div>`;
         }).join("");
-
-        const optionsPresentsOui = presentsOui.length
-          ? presentsOui.map((r) => `<option value="${r.user_id}">${profilsParUserId[r.user_id] || r.user_id}</option>`).join("")
-          : '<option value="">Aucun "Oui" en présence</option>';
 
         const optionsAccueilsOui = accueilsOui.length
           ? accueilsOui.map((r) => `<option value="${r.user_id}">${profilsParUserId[r.user_id] || r.user_id}</option>`).join("")
-          : '<option value="">Aucun "Oui" pour l\'accueil</option>';
+          : '<option value="">Aucun foyer "Oui" pour l\'accueil</option>';
+
+        const optionsPresentsOui = [
+          '<option value="">(Optionnel) Aucun membre précis</option>',
+          ...presentsOui.map((r) => `<option value="${r.user_id}">${profilsParUserId[r.user_id] || r.user_id}</option>`)
+        ].join("");
 
         card.innerHTML = `
-          <span class="badge ${j.decidee ? "badge-ok" : "badge-warn"}">${j.decidee ? "Déjà décidé" : reponses.length + " réponse(s)"}</span>
+          <span class="badge ${j.decidee ? "badge-ok" : "badge-warn"}">${j.decidee ? "Déjà décidé" : accueilsOui.length + " foyer(s) Oui"}</span>
           <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
           <div style="margin-bottom: 10px;">${lignesHtml}</div>
 
           <div class="field">
+            <label>Foyer d'accueil retenu (Accueil = Oui)</label>
+            <select class="decider-accueil">${optionsAccueilsOui}</select>
+          </div>
+          <div class="field">
             <label>Titre de l'événement à valider</label>
-            <input type="text" class="decider-titre" value="${(j.libelle || "Événement") + " - " + j.date_jour}" />
+            <input type="text" class="decider-titre" value="${(j.libelle || "Samedi après-midi") + " - " + j.date_jour}" />
           </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>KeyUser retenu (Présent = Oui)</label>
-              <select class="decider-present">${optionsPresentsOui}</select>
-            </div>
-            <div class="field">
-              <label>Accueil foyer retenu (Oui)</label>
-              <select class="decider-accueil">${optionsAccueilsOui}</select>
-            </div>
+          <div class="field">
+            <label>Présent noté (optionnel)</label>
+            <select class="decider-present">${optionsPresentsOui}</select>
           </div>
-          <button type="button" class="btn-primary btn-valider-decision">Valider et envoyer vers Principal</button>
+          <button type="button" class="btn-primary btn-valider-decision">Valider le foyer et envoyer vers Principal</button>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-dec-jour">Modifier la date</button>
+            <button type="button" class="btn-danger btn-del-dec-jour">Supprimer la date</button>
+          </div>
         `;
+
+        card.querySelector(".btn-edit-dec-jour").addEventListener("click", () => modifierJourProposition(j));
+        card.querySelector(".btn-del-dec-jour").addEventListener("click", () => supprimerJourProposition(j));
 
         card.querySelector(".btn-valider-decision").addEventListener("click", async () => {
           const titre = card.querySelector(".decider-titre").value.trim() || ("Événement " + j.date_jour);
-          const presentId = card.querySelector(".decider-present").value || null;
           const accueilId = card.querySelector(".decider-accueil").value || null;
+          const presentId = card.querySelector(".decider-present").value || null;
           const nomAccueil = accueilId ? (profilsParUserId[accueilId] || "") : "";
           const nomPresent = presentId ? (profilsParUserId[presentId] || "") : "";
 
-          const dateDebutIso = new Date(j.date_jour + "T12:00:00").toISOString();
+          const dateDebutIso = new Date(j.date_jour + "T14:00:00").toISOString();
           const lieuTexte = nomAccueil ? `Chez ${nomAccueil}` : (j.libelle || "");
           const descTexte = [
-            nomPresent ? `Présent retenu : ${nomPresent}` : "",
-            nomAccueil ? `Accueil foyer : ${nomAccueil}` : ""
+            nomAccueil ? `Foyer d'accueil : ${nomAccueil}` : "",
+            nomPresent ? `Présent : ${nomPresent}` : ""
           ].filter(Boolean).join(" — ");
 
           const { error } = await supabaseClient.from("evenements").insert({
@@ -1063,7 +1312,7 @@
           await chargerEvenementsFuturs();
           await chargerPageAdmin();
           await chargerPageADecider(afficherArchives);
-          alert("Événement validé et publié sur Principal !");
+          alert("Foyer validé et événement publié sur Principal !");
           ouvrirOnglet("principal");
         });
 
@@ -1133,6 +1382,7 @@
             });
             if (pubErr) { alert("Erreur publication : " + pubErr.message); return; }
             await chargerNotifications();
+            await chargerNotificationsAdmin();
             alert("Brouillon publié en notification !");
           });
         }
@@ -1280,34 +1530,15 @@
         box.className = "admin-card-item";
         box.innerHTML = `
           <div>📅 <strong>${j.date_jour}</strong> ${j.libelle ? "— " + j.libelle : ""}</div>
-          <div class="status" style="margin:2px 0;">${premierChoixPres} (Présents) : ${presents} | ${premierChoixAcc} (Accueil) : ${accueils}</div>
+          <div class="status" style="margin:2px 0;">${premierChoixAcc} (Accueil foyer) : ${accueils} | ${premierChoixPres} (Présents) : ${presents}</div>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-jour">Modifier</button>
             <button type="button" class="btn-danger btn-del-jour">Supprimer</button>
           </div>
         `;
 
-        box.querySelector(".btn-edit-jour").addEventListener("click", async () => {
-          const nouvelleDate = prompt("Nouvelle date (AAAA-MM-JJ) :", j.date_jour);
-          if (nouvelleDate === null || !nouvelleDate.trim()) return;
-          const nouveauLibelle = prompt("Nouveau libellé :", j.libelle || "");
-          if (nouveauLibelle === null) return;
-
-          const { error } = await supabaseClient.from("jours_disponibilite").update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() }).eq("id", j.id);
-          if (error) { alert("Erreur modification jour KeyUser : " + error.message); return; }
-          await chargerPageAdmin();
-          await chargerPageKeyUser();
-          await chargerPageADecider();
-        });
-
-        box.querySelector(".btn-del-jour").addEventListener("click", async () => {
-          if (!confirm(`Supprimer le jour ${j.date_jour} ${j.libelle || ""} et les réponses associées ?`)) return;
-          const { error } = await supabaseClient.from("jours_disponibilite").delete().eq("id", j.id);
-          if (error) { alert("Erreur suppression jour KeyUser : " + error.message); return; }
-          await chargerPageAdmin();
-          await chargerPageKeyUser();
-          await chargerPageADecider();
-        });
+        box.querySelector(".btn-edit-jour").addEventListener("click", () => modifierJourProposition(j));
+        box.querySelector(".btn-del-jour").addEventListener("click", () => supprimerJourProposition(j));
 
         syntheseEl.appendChild(box);
       });
@@ -1352,6 +1583,8 @@
 
         adminSondagesEl.appendChild(box);
       });
+
+      await chargerNotificationsAdmin();
     }
 
     // --- FORMULAIRE PARAMÈTRES ADMIN ---
@@ -1404,7 +1637,7 @@
       e.preventDefault();
       const { error } = await supabaseClient.from("jours_disponibilite").insert({
         date_jour: document.getElementById("jour-date").value,
-        libelle: document.getElementById("jour-libelle").value.trim(),
+        libelle: document.getElementById("jour-libelle").value.trim() || "Samedi après-midi",
         cree_par: utilisateurCourant.id
       });
       if (error) { alert("Erreur création jour : " + error.message); return; }
@@ -1412,7 +1645,7 @@
       await chargerPageAdmin();
       await chargerPageKeyUser();
       await chargerPageADecider();
-      alert("Jour ajouté pour les KeyUsers !");
+      alert("Jour ajouté !");
     });
 
     document.getElementById("form-creer-sondage").addEventListener("submit", async (e) => {
@@ -1452,6 +1685,7 @@
       if (error) { alert("Erreur envoi notification : " + error.message); return; }
       e.target.reset();
       await chargerNotifications();
+      await chargerNotificationsAdmin();
       alert("Notification envoyée !");
     });
 
@@ -1497,6 +1731,7 @@
       await rafraichirEtatPush();
 
       if (roleUtilisateur === "sub_admin" || roleUtilisateur === "admin") {
+        await genererSamedisDeuxMois(true);
         await chargerPageKeyUser();
       }
       if (roleUtilisateur === "admin") {
