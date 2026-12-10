@@ -62,6 +62,11 @@
     }
     .tab-btn.active { background: #0369a1; color: #ffffff; border-color: #0369a1; }
 
+    .swipe-zone {
+      touch-action: pan-y;
+      min-height: 240px;
+    }
+
     .badge {
       display: inline-block; font-size: 0.74rem; font-weight: 600;
       background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 999px; margin-bottom: 6px;
@@ -105,7 +110,7 @@
 </head>
 <body>
   <div class="app">
-    <h1>Mon Groupe</h1>
+    <h1 id="app-title">Mon Groupe</h1>
     <div id="status" class="status">Vérification de la session...</div>
 
     <!-- ÉCRAN CONNEXION / PREMIÈRE INSCRIPTION -->
@@ -152,7 +157,7 @@
     <div id="pending-box" class="card" style="display: none;">
       <span class="badge badge-warn">En attente de validation</span>
       <h2>Compte en cours de vérification</h2>
-      <p class="status">Votre demande a bien été transmise à l'administrateur. Dès qu'il l'aura validée, vous pourrez accéder à <strong>Mon Groupe</strong> avec votre e-mail et votre mot de passe.</p>
+      <p class="status">Votre demande a bien été transmise à l'administrateur. Dès qu'il l'aura validée, vous pourrez accéder à l'application avec votre e-mail et votre mot de passe.</p>
       <button type="button" id="btn-logout-pending" class="btn-secondary">Se déconnecter</button>
     </div>
 
@@ -167,138 +172,157 @@
         <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
         <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
         <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
+        <button type="button" class="tab-btn role-admin" data-tab="parametres" style="display: none;">Paramètre</button>
       </nav>
 
-      <!-- ONGLET 1 : PRINCIPAL (read_only, sub_admin, admin) -->
-      <section id="tab-principal" class="tab-panel">
-        <div id="zone-notifications"></div>
+      <div id="swipe-zone" class="swipe-zone">
+        <!-- ONGLET 1 : PRINCIPAL -->
+        <section id="tab-principal" class="tab-panel">
+          <div id="zone-notifications"></div>
 
-        <h2>Événements à venir</h2>
-        <div id="liste-evenements"></div>
+          <h2>Événements à venir</h2>
+          <div id="liste-evenements"></div>
 
-        <h2>Sondages</h2>
-        <div id="liste-sondages"></div>
-      </section>
+          <h2>Sondages</h2>
+          <div id="liste-sondages"></div>
+        </section>
 
-      <!-- ONGLET 2 : KEYUSER (sub_admin et admin) -->
-      <section id="tab-keyuser" class="tab-panel" style="display: none;">
-        <h2>Mes disponibilités et accueil</h2>
-        <p class="status">Indiquez pour chaque date proposée par l'administrateur si vous êtes présent et si vous pouvez accueillir un événement dans votre foyer.</p>
-        <div id="keyuser-jours-liste"></div>
-      </section>
+        <!-- ONGLET 2 : KEYUSER (sub_admin et admin) -->
+        <section id="tab-keyuser" class="tab-panel" style="display: none;">
+          <h2>Mes disponibilités et accueil</h2>
+          <p class="status">Indiquez pour chaque date proposée par l'administrateur votre réponse pour la présence et l'accueil dans votre foyer.</p>
+          <div id="keyuser-jours-liste"></div>
+        </section>
 
-      <!-- ONGLET 3 : ADMINISTRATEUR (admin uniquement) -->
-      <section id="tab-admin" class="tab-panel" style="display: none;">
-        <h2>Espace Administrateur</h2>
+        <!-- ONGLET 3 : ADMINISTRATEUR (admin uniquement) -->
+        <section id="tab-admin" class="tab-panel" style="display: none;">
+          <h2>Espace Administrateur</h2>
 
-        <!-- 1. Validation des comptes et rôles -->
-        <details class="expander-box" open>
-          <summary class="expander-summary">1. Validation des comptes et rôles</summary>
-          <div class="expander-body">
-            <div id="admin-membres-status" class="status">Chargement...</div>
-            <div id="admin-membres-liste"></div>
-          </div>
-        </details>
+          <details class="expander-box" open>
+            <summary class="expander-summary">1. Validation des comptes et rôles</summary>
+            <div class="expander-body">
+              <div id="admin-membres-status" class="status">Chargement...</div>
+              <div id="admin-membres-liste"></div>
+            </div>
+          </details>
 
-        <!-- 2. Créer / Gérer les événements -->
-        <details class="expander-box">
-          <summary class="expander-summary">2. Créer, valider et gérer les événements</summary>
-          <div class="expander-body">
-            <form id="form-creer-evenement">
-              <div class="field">
-                <label>Titre de l'événement</label>
-                <input id="ev-titre" type="text" required />
-              </div>
-              <div class="field">
-                <label>Date et heure</label>
-                <input id="ev-date" type="datetime-local" required />
-              </div>
-              <div class="field">
-                <label>Lieu</label>
-                <input id="ev-lieu" type="text" />
-              </div>
-              <div class="field">
-                <label>Description</label>
-                <textarea id="ev-desc" rows="2"></textarea>
-              </div>
-              <div class="checkbox-row">
-                <input id="ev-valide" type="checkbox" checked />
-                <label for="ev-valide">Publier immédiatement (validé pour Principal)</label>
-              </div>
-              <button type="submit" class="btn-primary">Enregistrer l'événement</button>
-            </form>
-            <div id="admin-evenements-liste" style="margin-top: 12px;"></div>
-          </div>
-        </details>
+          <details class="expander-box">
+            <summary class="expander-summary">2. Créer, valider et gérer les événements</summary>
+            <div class="expander-body">
+              <form id="form-creer-evenement">
+                <div class="field">
+                  <label>Titre de l'événement</label>
+                  <input id="ev-titre" type="text" required />
+                </div>
+                <div class="field">
+                  <label>Date et heure</label>
+                  <input id="ev-date" type="datetime-local" required />
+                </div>
+                <div class="field">
+                  <label>Lieu</label>
+                  <input id="ev-lieu" type="text" />
+                </div>
+                <div class="field">
+                  <label>Description</label>
+                  <textarea id="ev-desc" rows="2"></textarea>
+                </div>
+                <div class="checkbox-row">
+                  <input id="ev-valide" type="checkbox" checked />
+                  <label for="ev-valide">Publier immédiatement (validé pour Principal)</label>
+                </div>
+                <button type="submit" class="btn-primary">Enregistrer l'événement</button>
+              </form>
+              <div id="admin-evenements-liste" style="margin-top: 12px;"></div>
+            </div>
+          </details>
 
-        <!-- 3. Jours pour KeyUser (sub_admin) -->
-        <details class="expander-box">
-          <summary class="expander-summary">3. Jours proposés aux KeyUsers & réponses</summary>
-          <div class="expander-body">
-            <form id="form-creer-jour">
-              <div class="field">
-                <label>Date proposée</label>
-                <input id="jour-date" type="date" required />
-              </div>
-              <div class="field">
-                <label>Libellé (ex : Samedi midi, Week-end...)</label>
-                <input id="jour-libelle" type="text" />
-              </div>
-              <button type="submit" class="btn-primary">Ajouter ce jour</button>
-            </form>
-            <div id="admin-dispos-synthese" style="margin-top: 12px;"></div>
-          </div>
-        </details>
+          <details class="expander-box">
+            <summary class="expander-summary">3. Jours proposés aux KeyUsers & réponses</summary>
+            <div class="expander-body">
+              <form id="form-creer-jour">
+                <div class="field">
+                  <label>Date proposée</label>
+                  <input id="jour-date" type="date" required />
+                </div>
+                <div class="field">
+                  <label>Libellé (ex : Samedi midi, Week-end...)</label>
+                  <input id="jour-libelle" type="text" />
+                </div>
+                <button type="submit" class="btn-primary">Ajouter ce jour</button>
+              </form>
+              <div id="admin-dispos-synthese" style="margin-top: 12px;"></div>
+            </div>
+          </details>
 
-        <!-- 4. Créer / Gérer un sondage -->
-        <details class="expander-box">
-          <summary class="expander-summary">4. Créer et gérer les sondages (Page Principal)</summary>
-          <div class="expander-body">
-            <form id="form-creer-sondage">
-              <div class="field">
-                <label>Question du sondage</label>
-                <input id="sondage-question" type="text" required />
-              </div>
-              <div class="field">
-                <label>Options (séparées par des virgules)</label>
-                <input id="sondage-options" type="text" placeholder="Ex : Samedi, Dimanche, Les deux" required />
-              </div>
-              <div class="checkbox-row">
-                <input id="sondage-multiple" type="checkbox" />
-                <label for="sondage-multiple">Autoriser plusieurs choix (sinon un seul choix possible)</label>
-              </div>
-              <button type="submit" class="btn-primary">Publier le sondage</button>
-            </form>
-            <div id="admin-sondages-liste" style="margin-top: 12px;"></div>
-          </div>
-        </details>
+          <details class="expander-box">
+            <summary class="expander-summary">4. Créer et gérer les sondages (Page Principal)</summary>
+            <div class="expander-body">
+              <form id="form-creer-sondage">
+                <div class="field">
+                  <label>Question du sondage</label>
+                  <input id="sondage-question" type="text" required />
+                </div>
+                <div class="field">
+                  <label>Options (séparées par des virgules)</label>
+                  <input id="sondage-options" type="text" placeholder="Ex : Samedi, Dimanche, Les deux" required />
+                </div>
+                <div class="checkbox-row">
+                  <input id="sondage-multiple" type="checkbox" />
+                  <label for="sondage-multiple">Autoriser plusieurs choix (sinon un seul choix possible)</label>
+                </div>
+                <button type="submit" class="btn-primary">Publier le sondage</button>
+              </form>
+              <div id="admin-sondages-liste" style="margin-top: 12px;"></div>
+            </div>
+          </details>
 
-        <!-- 5. Envoyer une notification -->
-        <details class="expander-box">
-          <summary class="expander-summary">5. Envoyer une notification aux membres</summary>
-          <div class="expander-body">
-            <form id="form-envoyer-notif">
-              <div class="field">
-                <label>Titre de la notification</label>
-                <input id="notif-titre" type="text" required />
-              </div>
-              <div class="field">
-                <label>Message</label>
-                <textarea id="notif-message" rows="2" required></textarea>
-              </div>
-              <div class="field">
-                <label>Destinataires</label>
-                <select id="notif-cible">
-                  <option value="tous">Tous les membres validés</option>
-                  <option value="sub_admin">KeyUsers et Administrateurs</option>
-                  <option value="admin">Administrateurs uniquement</option>
-                </select>
-              </div>
-              <button type="submit" class="btn-primary">Envoyer la notification</button>
-            </form>
-          </div>
-        </details>
-      </section>
+          <details class="expander-box">
+            <summary class="expander-summary">5. Envoyer une notification aux membres</summary>
+            <div class="expander-body">
+              <form id="form-envoyer-notif">
+                <div class="field">
+                  <label>Titre de la notification</label>
+                  <input id="notif-titre" type="text" required />
+                </div>
+                <div class="field">
+                  <label>Message</label>
+                  <textarea id="notif-message" rows="2" required></textarea>
+                </div>
+                <div class="field">
+                  <label>Destinataires</label>
+                  <select id="notif-cible">
+                    <option value="tous">Tous les membres validés</option>
+                    <option value="sub_admin">KeyUsers et Administrateurs</option>
+                    <option value="admin">Administrateurs uniquement</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn-primary">Envoyer la notification</button>
+              </form>
+            </div>
+          </details>
+        </section>
+
+        <!-- ONGLET 4 : PARAMÈTRE (admin uniquement) -->
+        <section id="tab-parametres" class="tab-panel" style="display: none;">
+          <h2>Paramètres de l'application</h2>
+          <form id="form-parametres" class="card">
+            <div class="field">
+              <label for="param-nom-groupe">Nom du groupe (affiché en page principale)</label>
+              <input id="param-nom-groupe" type="text" required />
+            </div>
+            <div class="field">
+              <label for="param-options-presence">Choix combobox « Présent ce jour ? » (séparés par des virgules)</label>
+              <input id="param-options-presence" type="text" required />
+            </div>
+            <div class="field">
+              <label for="param-options-accueil">Choix combobox « Accueil dans mon foyer ? » (séparés par des virgules)</label>
+              <input id="param-options-accueil" type="text" required />
+            </div>
+            <button type="submit" class="btn-primary">Enregistrer les paramètres</button>
+            <div id="param-save-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+          </form>
+        </section>
+      </div>
     </div>
   </div>
 
@@ -307,6 +331,7 @@
     const SUPABASE_ANON_KEY = "sb_publishable_QhH_7_OcqF5SDpHn2Qi6TA_uyQPhqhd";
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const appTitleEl = document.getElementById("app-title");
     const statusEl = document.getElementById("status");
     const authContainerEl = document.getElementById("auth-container");
     const loginBoxEl = document.getElementById("login-box");
@@ -314,9 +339,15 @@
     const pendingBoxEl = document.getElementById("pending-box");
     const appContentEl = document.getElementById("app-content");
     const userInfoEl = document.getElementById("user-info");
+    const swipeZoneEl = document.getElementById("swipe-zone");
 
     let utilisateurCourant = null;
     let roleUtilisateur = "read_only";
+    let parametresApp = {
+      nom_groupe: "Mon Groupe",
+      options_presence: ["Oui", "Non", "Peut-être"],
+      options_accueil: ["Oui", "Non", "Peut-être"]
+    };
 
     document.getElementById("btn-show-signup").addEventListener("click", () => {
       loginBoxEl.style.display = "none";
@@ -327,22 +358,127 @@
       loginBoxEl.style.display = "block";
     });
 
+    function appliquerNomGroupe(nom) {
+      const propre = (nom || "Mon Groupe").trim();
+      parametresApp.nom_groupe = propre;
+      appTitleEl.textContent = propre;
+      document.title = propre;
+    }
+
+    async function chargerParametres() {
+      const { data } = await supabaseClient
+        .from("parametres_groupe")
+        .select("nom_groupe, options_presence, options_accueil")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (data) {
+        parametresApp = {
+          nom_groupe: data.nom_groupe || "Mon Groupe",
+          options_presence: Array.isArray(data.options_presence) && data.options_presence.length ? data.options_presence : ["Oui", "Non", "Peut-être"],
+          options_accueil: Array.isArray(data.options_accueil) && data.options_accueil.length ? data.options_accueil : ["Oui", "Non", "Peut-être"]
+        };
+      }
+      appliquerNomGroupe(parametresApp.nom_groupe);
+
+      const inputNom = document.getElementById("param-nom-groupe");
+      const inputPres = document.getElementById("param-options-presence");
+      const inputAcc = document.getElementById("param-options-accueil");
+      if (inputNom) inputNom.value = parametresApp.nom_groupe;
+      if (inputPres) inputPres.value = parametresApp.options_presence.join(", ");
+      if (inputAcc) inputAcc.value = parametresApp.options_accueil.join(", ");
+    }
+
+    function getOngletsVisibles() {
+      return Array.from(document.querySelectorAll(".tab-btn"))
+        .filter((btn) => btn.style.display !== "none")
+        .map((btn) => btn.dataset.tab);
+    }
+
     function appliquerDroitsOnglets(role) {
       document.querySelector('.tab-btn[data-tab="keyuser"]').style.display =
         (role === "sub_admin" || role === "admin") ? "inline-block" : "none";
-      document.querySelector('.tab-btn[data-tab="admin"]').style.display =
-        (role === "admin") ? "inline-block" : "none";
+      document.querySelectorAll('.tab-btn.role-admin').forEach((btn) => {
+        btn.style.display = (role === "admin") ? "inline-block" : "none";
+      });
     }
 
     function ouvrirOnglet(nom) {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === nom));
+      const visibles = getOngletsVisibles();
+      const cible = visibles.includes(nom) ? nom : "principal";
+
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === cible));
       document.querySelectorAll(".tab-panel").forEach((p) => {
-        p.style.display = (p.id === `tab-${nom}`) ? "block" : "none";
+        p.style.display = (p.id === `tab-${cible}`) ? "block" : "none";
       });
     }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => ouvrirOnglet(btn.dataset.tab));
+    });
+
+    // --- SLIDE GAUCHE <-> DROITE ENTRE ONGLETS ---
+    let gestureStartX = null;
+    let gestureStartY = null;
+    let gesturePointerId = null;
+
+    function commencerGeste(x, y, pointerId = null) {
+      gestureStartX = x;
+      gestureStartY = y;
+      gesturePointerId = pointerId;
+    }
+
+    function terminerGeste(x, y) {
+      if (gestureStartX === null || gestureStartY === null) return;
+      const dx = x - gestureStartX;
+      const dy = y - gestureStartY;
+      gestureStartX = null;
+      gestureStartY = null;
+      gesturePointerId = null;
+
+      // Ignorer si le mouvement est surtout vertical ou trop court
+      if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) < 60) return;
+
+      const visibles = getOngletsVisibles();
+      if (visibles.length < 2) return;
+
+      const actifBtn = document.querySelector(".tab-btn.active");
+      const currentIndex = actifBtn ? visibles.indexOf(actifBtn.dataset.tab) : 0;
+      if (currentIndex === -1) return;
+
+      // dx < 0 : doigt vers la gauche -> onglet suivant à droite
+      // dx > 0 : doigt vers la droite -> onglet précédent à gauche
+      const nextIndex = dx < 0
+        ? Math.min(visibles.length - 1, currentIndex + 1)
+        : Math.max(0, currentIndex - 1);
+
+      if (nextIndex !== currentIndex) {
+        ouvrirOnglet(visibles[nextIndex]);
+      }
+    }
+
+    swipeZoneEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        commencerGeste(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    swipeZoneEl.addEventListener("touchend", (e) => {
+      if (e.changedTouches.length === 1) {
+        terminerGeste(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
+    }, { passive: true });
+
+    swipeZoneEl.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button === 0) {
+        commencerGeste(e.clientX, e.clientY, e.pointerId);
+      }
+    });
+
+    swipeZoneEl.addEventListener("pointerup", (e) => {
+      if (e.pointerType === "mouse" && gesturePointerId === e.pointerId) {
+        terminerGeste(e.clientX, e.clientY);
+      }
     });
 
     // --- CHARGEMENT PAGE PRINCIPAL ---
@@ -437,29 +573,18 @@
           btnOpt.addEventListener("click", async () => {
             if (estMultiple) {
               if (voteExistant) {
-                const { error: delErr } = await supabaseClient
-                  .from("reponses_sondage")
-                  .delete()
-                  .eq("id", voteExistant.id);
+                const { error: delErr } = await supabaseClient.from("reponses_sondage").delete().eq("id", voteExistant.id);
                 if (delErr) { alert("Erreur vote : " + delErr.message); return; }
               } else {
-                const { error: insErr } = await supabaseClient
-                  .from("reponses_sondage")
-                  .insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
+                const { error: insErr } = await supabaseClient.from("reponses_sondage").insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
                 if (insErr) { alert("Erreur vote : " + insErr.message); return; }
               }
             } else {
-              const { error: delAllErr } = await supabaseClient
-                .from("reponses_sondage")
-                .delete()
-                .eq("sondage_id", s.id)
-                .eq("user_id", utilisateurCourant.id);
+              const { error: delAllErr } = await supabaseClient.from("reponses_sondage").delete().eq("sondage_id", s.id).eq("user_id", utilisateurCourant.id);
               if (delAllErr) { alert("Erreur vote : " + delAllErr.message); return; }
 
               if (!voteExistant) {
-                const { error: insOneErr } = await supabaseClient
-                  .from("reponses_sondage")
-                  .insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
+                const { error: insOneErr } = await supabaseClient.from("reponses_sondage").insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
                 if (insOneErr) { alert("Erreur vote : " + insOneErr.message); return; }
               }
             }
@@ -471,6 +596,16 @@
 
         conteneur.appendChild(card);
       });
+    }
+
+    function construireOptionsSelect(listeOptions, valeurActuelle) {
+      const options = [...listeOptions];
+      if (valeurActuelle && !options.includes(valeurActuelle)) {
+        options.unshift(valeurActuelle);
+      }
+      return options
+        .map((opt) => `<option value="${opt.replace(/"/g, "&quot;")}" ${opt === valeurActuelle ? "selected" : ""}>${opt}</option>`)
+        .join("");
     }
 
     // --- CHARGEMENT PAGE KEYUSER (sub_admin) ---
@@ -486,12 +621,15 @@
         .select("jour_id, presence, accueil_foyer")
         .eq("user_id", utilisateurCourant.id);
 
+      const defPres = parametresApp.options_presence[0] || "Oui";
+      const defAcc = parametresApp.options_accueil[0] || "Oui";
+
       conteneur.innerHTML = (!jours || jours.length === 0)
         ? '<div class="card"><p class="status">Aucune date proposée par l\'administrateur.</p></div>'
         : "";
 
       (jours || []).forEach((j) => {
-        const existant = (mesDispos || []).find((d) => d.jour_id === j.id) || { presence: "peut_etre", accueil_foyer: "peut_etre" };
+        const existant = (mesDispos || []).find((d) => d.jour_id === j.id) || { presence: defPres, accueil_foyer: defAcc };
         const dateFr = new Date(j.date_jour + "T00:00:00").toLocaleDateString("fr-FR", { dateStyle: "full" });
 
         const card = document.createElement("div");
@@ -501,19 +639,11 @@
           <div class="grid-2">
             <div class="field">
               <label>Présent ce jour ?</label>
-              <select class="sel-presence">
-                <option value="oui" ${existant.presence === "oui" ? "selected" : ""}>Oui</option>
-                <option value="non" ${existant.presence === "non" ? "selected" : ""}>Non</option>
-                <option value="peut_etre" ${existant.presence === "peut_etre" ? "selected" : ""}>Peut-être</option>
-              </select>
+              <select class="sel-presence">${construireOptionsSelect(parametresApp.options_presence, existant.presence)}</select>
             </div>
             <div class="field">
               <label>Accueil dans mon foyer ?</label>
-              <select class="sel-accueil">
-                <option value="oui" ${existant.accueil_foyer === "oui" ? "selected" : ""}>Oui</option>
-                <option value="non" ${existant.accueil_foyer === "non" ? "selected" : ""}>Non</option>
-                <option value="peut_etre" ${existant.accueil_foyer === "peut_etre" ? "selected" : ""}>Peut-être</option>
-              </select>
+              <select class="sel-accueil">${construireOptionsSelect(parametresApp.options_accueil, existant.accueil_foyer)}</select>
             </div>
           </div>
           <div class="status save-msg" style="margin:4px 0 0;"></div>
@@ -539,7 +669,6 @@
 
     // --- CHARGEMENT PAGE ADMINISTRATEUR ---
     async function chargerPageAdmin() {
-      // 1. Membres & validation
       const listeM = document.getElementById("admin-membres-liste");
       const statusM = document.getElementById("admin-membres-status");
       const { data: membres } = await supabaseClient
@@ -585,7 +714,6 @@
         listeM.appendChild(row);
       });
 
-      // 2. Liste des événements existants
       const adminEvEl = document.getElementById("admin-evenements-liste");
       const { data: tousEvenements } = await supabaseClient
         .from("evenements")
@@ -622,10 +750,7 @@
           const nouvelleDesc = prompt("Nouvelle description :", ev.description || "");
           if (nouvelleDesc === null) return;
 
-          const { error } = await supabaseClient
-            .from("evenements")
-            .update({ titre: nouveauTitre.trim(), lieu: nouveauLieu.trim(), description: nouvelleDesc.trim() })
-            .eq("id", ev.id);
+          const { error } = await supabaseClient.from("evenements").update({ titre: nouveauTitre.trim(), lieu: nouveauLieu.trim(), description: nouvelleDesc.trim() }).eq("id", ev.id);
           if (error) { alert("Erreur modification événement : " + error.message); return; }
           await chargerPageAdmin();
           await chargerEvenementsFuturs();
@@ -642,24 +767,26 @@
         adminEvEl.appendChild(box);
       });
 
-      // 3. Jours KeyUser + synthèse + Modifier / Supprimer
       const syntheseEl = document.getElementById("admin-dispos-synthese");
       const { data: jours } = await supabaseClient
         .from("jours_disponibilite")
         .select("id, date_jour, libelle, disponibilites_sub_admin(presence, accueil_foyer, user_id)")
         .order("date_jour", { ascending: true });
 
+      const premierChoixPres = parametresApp.options_presence[0] || "Oui";
+      const premierChoixAcc = parametresApp.options_accueil[0] || "Oui";
+
       syntheseEl.innerHTML = "";
       (jours || []).forEach((j) => {
         const reponses = j.disponibilites_sub_admin || [];
-        const presents = reponses.filter((r) => r.presence === "oui").length;
-        const accueils = reponses.filter((r) => r.accueil_foyer === "oui").length;
+        const presents = reponses.filter((r) => r.presence === premierChoixPres).length;
+        const accueils = reponses.filter((r) => r.accueil_foyer === premierChoixAcc).length;
 
         const box = document.createElement("div");
         box.className = "admin-card-item";
         box.innerHTML = `
           <div>📅 <strong>${j.date_jour}</strong> ${j.libelle ? "— " + j.libelle : ""}</div>
-          <div class="status" style="margin:2px 0;">Présents (Oui) : ${presents} | Accueil foyer (Oui) : ${accueils}</div>
+          <div class="status" style="margin:2px 0;">${premierChoixPres} (Présents) : ${presents} | ${premierChoixAcc} (Accueil) : ${accueils}</div>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-jour">Modifier</button>
             <button type="button" class="btn-danger btn-del-jour">Supprimer</button>
@@ -672,10 +799,7 @@
           const nouveauLibelle = prompt("Nouveau libellé :", j.libelle || "");
           if (nouveauLibelle === null) return;
 
-          const { error } = await supabaseClient
-            .from("jours_disponibilite")
-            .update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() })
-            .eq("id", j.id);
+          const { error } = await supabaseClient.from("jours_disponibilite").update({ date_jour: nouvelleDate.trim(), libelle: nouveauLibelle.trim() }).eq("id", j.id);
           if (error) { alert("Erreur modification jour KeyUser : " + error.message); return; }
           await chargerPageAdmin();
           await chargerPageKeyUser();
@@ -692,7 +816,6 @@
         syntheseEl.appendChild(box);
       });
 
-      // 4. Liste des sondages côté admin (Modifier / Supprimer)
       const adminSondagesEl = document.getElementById("admin-sondages-liste");
       const { data: sondagesAdmin } = await supabaseClient
         .from("sondages")
@@ -717,10 +840,7 @@
           if (nouvelleQuestion === null || !nouvelleQuestion.trim()) return;
           const modeMultiple = confirm("Autoriser plusieurs choix ? (OK = Choix multiple, Annuler = Choix unique)");
 
-          const { error } = await supabaseClient
-            .from("sondages")
-            .update({ question: nouvelleQuestion.trim(), choix_multiple: modeMultiple })
-            .eq("id", s.id);
+          const { error } = await supabaseClient.from("sondages").update({ question: nouvelleQuestion.trim(), choix_multiple: modeMultiple }).eq("id", s.id);
           if (error) { alert("Erreur modification sondage : " + error.message); return; }
           await chargerPageAdmin();
           await chargerSondages();
@@ -738,7 +858,42 @@
       });
     }
 
-    // Formulaires Admin
+    // --- FORMULAIRE PARAMÈTRES ADMIN ---
+    document.getElementById("form-parametres").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const saveMsg = document.getElementById("param-save-status");
+      const nomGroupe = document.getElementById("param-nom-groupe").value.trim() || "Mon Groupe";
+      const optsPresence = document.getElementById("param-options-presence").value.split(",").map((x) => x.trim()).filter(Boolean);
+      const optsAccueil = document.getElementById("param-options-accueil").value.split(",").map((x) => x.trim()).filter(Boolean);
+
+      if (!optsPresence.length || !optsAccueil.length) {
+        saveMsg.textContent = "Ajoutez au moins un choix pour chaque combobox.";
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from("parametres_groupe")
+        .update({
+          nom_groupe: nomGroupe,
+          options_presence: optsPresence,
+          options_accueil: optsAccueil,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", 1);
+
+      if (error) {
+        saveMsg.textContent = "Erreur : " + error.message;
+        return;
+      }
+
+      parametresApp = { nom_groupe: nomGroupe, options_presence: optsPresence, options_accueil: optsAccueil };
+      appliquerNomGroupe(nomGroupe);
+      saveMsg.textContent = "Paramètres enregistrés ✓";
+      await chargerPageKeyUser();
+      await chargerPageAdmin();
+    });
+
+    // --- AUTRES FORMULAIRES ADMIN ---
     document.getElementById("form-creer-evenement").addEventListener("submit", async (e) => {
       e.preventDefault();
       const { error } = await supabaseClient.from("evenements").insert({
@@ -812,6 +967,8 @@
 
     // --- GESTION DE SESSION ---
     async function initialiserSession(session) {
+      await chargerParametres();
+
       if (!session || !session.user) {
         authContainerEl.style.display = "block";
         pendingBoxEl.style.display = "none";
@@ -894,7 +1051,7 @@
 
       await supabaseClient.from("notifications").insert({
         titre: "Nouvelle demande de compte",
-        message: `${nom} (${email}) demande l'accès à Mon Groupe.`,
+        message: `${nom} (${email}) demande l'accès à ${parametresApp.nom_groupe}.`,
         cible_role: "admin",
         cree_par: data.user.id
       });
