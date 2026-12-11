@@ -157,3 +157,321 @@
           <input id="signup-nom" type="text" placeholder="Ex : DUPONT Jean" required />
         </div>
         <div class="field">
+          <label for="signup-famille">Famille (optionnel)</label>
+          <input id="signup-famille" type="text" placeholder="Ex : Famille Dupont" />
+        </div>
+        <div class="field">
+          <label for="signup-email">Adresse e-mail</label>
+          <input id="signup-email" type="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="signup-password">Mot de passe personnel (6 caractères min.)</label>
+          <input id="signup-password" type="password" minlength="6" autocomplete="new-password" required />
+        </div>
+        <button type="submit" class="btn-primary">Envoyer ma demande</button>
+        <button type="button" id="btn-show-login" class="btn-link">J'ai déjà un compte validé : se connecter</button>
+      </form>
+    </div>
+
+    <!-- ÉCRAN EN ATTENTE DE VALIDATION ADMIN -->
+    <div id="pending-box" class="card" style="display: none;">
+      <span class="badge badge-warn">En attente de validation</span>
+      <h2>Compte en cours de vérification</h2>
+      <p class="status">Votre demande a bien été transmise à l'administrateur. Dès qu'il l'aura validée, vous pourrez accéder à l'application avec votre e-mail et votre mot de passe.</p>
+      <button type="button" id="btn-logout-pending" class="btn-secondary">Se déconnecter</button>
+    </div>
+
+    <!-- APPLICATION PRINCIPALE (MEMBRES VALIDÉS) -->
+    <div id="app-content" style="display: none;">
+      <div class="auth-bar">
+        <span id="user-info">Connecté</span>
+        <button type="button" id="btn-logout" class="btn-secondary">Déconnexion</button>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
+        <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
+        <button type="button" class="tab-btn role-admin" data-tab="adecider" style="display: none;">À décider</button>
+        <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
+        <button type="button" class="tab-btn role-admin" data-tab="notes" style="display: none;">Notes & Brouillons</button>
+        <button type="button" class="tab-btn role-admin" data-tab="parametres" style="display: none;">Paramètre</button>
+      </nav>
+
+      <div id="swipe-zone" class="swipe-zone">
+        <!-- ONGLET 1 : PRINCIPAL -->
+        <section id="tab-principal" class="tab-panel">
+          <div id="zone-notifications"></div>
+
+          <div class="card">
+            <h3>Notifications push sur ce téléphone</h3>
+            <p class="status" style="margin-bottom: 8px;">Recevez les alertes même lorsque l'application est fermée.</p>
+            <button type="button" id="btn-enable-push" class="btn-secondary">Activer les notifications sur cet appareil</button>
+            <div id="push-status" class="status" style="margin-top: 6px; margin-bottom: 0;"></div>
+          </div>
+
+          <h2>Événements à venir</h2>
+          <p class="status" style="margin-bottom: 6px;">Glissez la poignée ⠿ pour réordonner.</p>
+          <div id="liste-evenements"></div>
+
+          <h2>Sondages</h2>
+          <p class="status" style="margin-bottom: 6px;">Glissez la poignée ⠿ pour réordonner ou cliquez sur une option pour voter.</p>
+          <div id="liste-sondages"></div>
+
+          <div class="card">
+            <h3>Modifier mon mot de passe</h3>
+            <div class="field">
+              <label for="new-password">Nouveau mot de passe (6 caractères min.)</label>
+              <input id="new-password" type="password" minlength="6" autocomplete="new-password" />
+            </div>
+            <button type="button" id="btn-change-password" class="btn-secondary">Mettre à jour le mot de passe</button>
+            <div id="password-change-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+          </div>
+        </section>
+
+        <!-- ONGLET 2 : KEYUSER (sub_admin et admin) -->
+        <section id="tab-keyuser" class="tab-panel" style="display: none;">
+          <h2>Samedis après-midi — Disponibilités et accueil</h2>
+          <p class="status">Tous les samedis après-midi sont générés automatiquement sur 2 mois à l'avance. Répondez aux deux questions pour chaque date.</p>
+
+          <div id="keyuser-admin-tools" class="card" style="display: none;">
+            <h3>Planning des samedis après-midi (2 mois)</h3>
+            <p class="status" style="margin-bottom: 8px;">La génération s'exécute automatiquement au chargement. Cliquez ci-dessous si vous souhaitez réintégrer des dates supprimées.</p>
+            <button type="button" id="btn-generer-samedis-2mois" class="btn-secondary">Forcer la régénération (2 mois à l'avance)</button>
+            <div id="samedis-gen-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+          </div>
+
+          <div id="keyuser-jours-liste"></div>
+        </section>
+
+        <!-- ONGLET 3 : À DÉCIDER (admin uniquement) -->
+        <section id="tab-adecider" class="tab-panel" style="display: none;">
+          <h2>À décider — Choix du foyer d'accueil</h2>
+          <p class="status">Le critère principal est le <strong>foyer d'accueil</strong> ayant répondu <strong>Oui</strong> à la date proposée. Validez pour publier l'événement sur <strong>Principal</strong>.</p>
+          <div id="adecider-liste"></div>
+        </section>
+
+        <!-- ONGLET 4 : ADMINISTRATEUR (admin uniquement) -->
+        <section id="tab-admin" class="tab-panel" style="display: none;">
+          <h2>Espace Administrateur</h2>
+
+          <details class="expander-box" open>
+            <summary class="expander-summary">1. Validation des comptes et rôles</summary>
+            <div class="expander-body">
+              <div id="admin-membres-status" class="status">Chargement...</div>
+              <div id="admin-membres-liste"></div>
+            </div>
+          </details>
+
+          <details class="expander-box">
+            <summary class="expander-summary">2. Créer, valider et gérer les événements</summary>
+            <div class="expander-body">
+              <form id="form-creer-evenement">
+                <div class="field">
+                  <label>Titre de l'événement</label>
+                  <input id="ev-titre" type="text" required />
+                </div>
+                <div class="field">
+                  <label>Date et heure</label>
+                  <input id="ev-date" type="datetime-local" required />
+                </div>
+                <div class="field">
+                  <label>Lieu / Foyer</label>
+                  <input id="ev-lieu" type="text" />
+                </div>
+                <div class="field">
+                  <label>Description</label>
+                  <textarea id="ev-desc" rows="2"></textarea>
+                </div>
+                <div class="checkbox-row">
+                  <input id="ev-valide" type="checkbox" checked />
+                  <label for="ev-valide">Publier immédiatement (validé pour Principal)</label>
+                </div>
+                <button type="submit" class="btn-primary">Enregistrer l'événement</button>
+              </form>
+              <div id="admin-evenements-liste" style="margin-top: 12px;"></div>
+            </div>
+          </details>
+
+          <details class="expander-box">
+            <summary class="expander-summary">3. Samedis proposés aux KeyUsers & réponses</summary>
+            <div class="expander-body">
+              <button type="button" id="btn-generer-samedis-admin" class="btn-secondary" style="margin-bottom: 10px;">Forcer la régénération des samedis (2 mois)</button>
+              <form id="form-creer-jour">
+                <div class="field">
+                  <label>Date proposée</label>
+                  <input id="jour-date" type="date" required />
+                </div>
+                <div class="field">
+                  <label>Libellé (ex : Samedi après-midi)</label>
+                  <input id="jour-libelle" type="text" value="Samedi après-midi" />
+                </div>
+                <button type="submit" class="btn-primary">Ajouter ce jour</button>
+              </form>
+              <div id="admin-dispos-synthese" style="margin-top: 12px;"></div>
+            </div>
+          </details>
+
+          <details class="expander-box">
+            <summary class="expander-summary">4. Créer et gérer les sondages (Page Principal)</summary>
+            <div class="expander-body">
+              <form id="form-creer-sondage">
+                <div class="field">
+                  <label>Question du sondage</label>
+                  <input id="sondage-question" type="text" required />
+                </div>
+                <div class="field">
+                  <label>Options (séparées par des virgules)</label>
+                  <input id="sondage-options" type="text" placeholder="Ex : Samedi, Dimanche, Les deux" required />
+                </div>
+                <div class="checkbox-row">
+                  <input id="sondage-multiple" type="checkbox" />
+                  <label for="sondage-multiple">Autoriser plusieurs choix (sinon un seul choix possible)</label>
+                </div>
+                <button type="submit" class="btn-primary">Publier le sondage</button>
+              </form>
+              <div id="admin-sondages-liste" style="margin-top: 12px;"></div>
+            </div>
+          </details>
+
+          <details class="expander-box">
+            <summary class="expander-summary">5. Envoyer et gérer les notifications</summary>
+            <div class="expander-body">
+              <form id="form-envoyer-notif">
+                <div class="field">
+                  <label>Titre de la notification</label>
+                  <input id="notif-titre" type="text" required />
+                </div>
+                <div class="field">
+                  <label>Message</label>
+                  <textarea id="notif-message" rows="2" required></textarea>
+                </div>
+                <div class="field">
+                  <label>Destinataires</label>
+                  <select id="notif-cible">
+                    <option value="tous">Tous les membres validés</option>
+                    <option value="sub_admin">KeyUsers et Administrateurs</option>
+                    <option value="admin">Administrateurs uniquement</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn-primary">Envoyer la notification</button>
+              </form>
+              <div id="admin-notifs-liste" style="margin-top: 12px;"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ONGLET 5 : NOTES & BROUILLONS (admin uniquement) -->
+        <section id="tab-notes" class="tab-panel" style="display: none;">
+          <h2>Notes & Brouillons Admin</h2>
+          <form id="form-creer-note" class="card">
+            <div class="field">
+              <label for="note-titre">Titre</label>
+              <input id="note-titre" type="text" placeholder="Ex : Idée sortie d'été, Brouillon annonce..." required />
+            </div>
+            <div class="field">
+              <label for="note-type">Catégorie</label>
+              <select id="note-type">
+                <option value="note">Note personnelle</option>
+                <option value="brouillon_evenement">Brouillon d'événement</option>
+                <option value="brouillon_notif">Brouillon de notification</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="note-contenu">Contenu</label>
+              <textarea id="note-contenu" rows="3" placeholder="Écrivez vos notes ou brouillons ici..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary">Enregistrer la note</button>
+          </form>
+          <div id="liste-notes-admin"></div>
+        </section>
+
+        <!-- ONGLET 6 : PARAMÈTRE (admin uniquement) -->
+        <section id="tab-parametres" class="tab-panel" style="display: none;">
+          <h2>Paramètres de l'application</h2>
+
+          <details class="expander-box" open>
+            <summary class="expander-summary">Gestion des rôles et accès utilisateurs</summary>
+            <div class="expander-body">
+              <div id="param-users-status" class="status">Chargement des utilisateurs...</div>
+              <div id="param-users-liste"></div>
+            </div>
+          </details>
+
+          <form id="form-parametres" class="card">
+            <div class="field">
+              <label for="param-nom-groupe">Nom du groupe (affiché en page principale)</label>
+              <input id="param-nom-groupe" type="text" required />
+            </div>
+            <div class="field">
+              <label for="param-options-presence">Choix combobox « Présent ce jour ? » (séparés par des virgules)</label>
+              <input id="param-options-presence" type="text" required />
+            </div>
+            <div class="field">
+              <label for="param-options-accueil">Choix combobox « Accueil dans mon foyer ? » (séparés par des virgules)</label>
+              <input id="param-options-accueil" type="text" required />
+            </div>
+            <button type="submit" class="btn-primary">Enregistrer les paramètres</button>
+            <div id="param-save-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://vqhlbxuagzgkopzqyvcc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_QhH_7_OcqF5SDpHn2Qi6TA_uyQPhqhd";
+    const VAPID_PUBLIC_KEY = "COLLER_ICI_VOTRE_CLE_PUBLIQUE_VAPID";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const appTitleEl = document.getElementById("app-title");
+    const statusEl = document.getElementById("status");
+    const authContainerEl = document.getElementById("auth-container");
+    const loginBoxEl = document.getElementById("login-box");
+    const signupBoxEl = document.getElementById("signup-box");
+    const pendingBoxEl = document.getElementById("pending-box");
+    const appContentEl = document.getElementById("app-content");
+    const userInfoEl = document.getElementById("user-info");
+    const swipeZoneEl = document.getElementById("swipe-zone");
+
+    let utilisateurCourant = null;
+    let roleUtilisateur = "read_only";
+    let parametresApp = {
+      nom_groupe: "Mon Groupe",
+      options_presence: ["Oui", "Non", "Peut-être"],
+      options_accueil: ["Oui", "Non", "Peut-être"]
+    };
+
+    document.getElementById("btn-show-signup").addEventListener("click", () => {
+      loginBoxEl.style.display = "none";
+      signupBoxEl.style.display = "block";
+    });
+    document.getElementById("btn-show-login").addEventListener("click", () => {
+      signupBoxEl.style.display = "none";
+      loginBoxEl.style.display = "block";
+    });
+
+    function appliquerNomGroupe(nom) {
+      const propre = (nom || "Mon Groupe").trim();
+      parametresApp.nom_groupe = propre;
+      appTitleEl.textContent = propre;
+      document.title = propre;
+    }
+
+    async function chargerParametres() {
+      const { data } = await supabaseClient
+        .from("parametres_groupe")
+        .select("nom_groupe, options_presence, options_accueil")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (data) {
+        parametresApp = {
+          nom_groupe: data.nom_groupe || "Mon Groupe",
+          options_presence: Array.isArray(data.options_presence) && data.options_presence.length ? data.options_presence : ["Oui", "Non", "Peut-être"],
+          options_accueil: Array.isArray(data.options_accueil) && data.options_accueil.length ? data.options_accueil : ["Oui", "Non", "Peut-être"]
+        };
+      }
+      appliquerNomGroupe(parametresApp.nom_groupe);
+
+      const
