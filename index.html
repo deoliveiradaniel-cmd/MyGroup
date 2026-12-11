@@ -9,64 +9,153 @@
   <link rel="apple-touch-icon" href="./icon-512.jpeg" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f3f4f6; color: #111827; padding: 16px; }
-    .app { max-width: 540px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin: 0 0 6px; color: #0f172a; }
-    h2 { font-size: 1.12rem; margin: 0 0 8px; }
-    h3 { font-size: 0.98rem; margin: 0 0 6px; }
-    .status { font-size: 0.85rem; color: #4b5563; margin-bottom: 12px; }
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0369a1;
+      --accent-soft: #e0f2fe;
+      --wa: #16a34a;
+      --wa-soft: #dcfce7;
+      --dock-height: 86px;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 16px 16px calc(var(--dock-height) + 20px);
+    }
+    .app { max-width: 560px; margin: 0 auto; }
+
+    /* En-tête compact */
+    .top-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 1.42rem; margin: 0; color: var(--ink); letter-spacing: -0.02em; }
+    h2 { font-size: 1.08rem; margin: 16px 0 8px; color: var(--ink); letter-spacing: -0.01em; }
+    h3 { font-size: 0.98rem; margin: 0 0 6px; color: var(--ink); }
+    .status { font-size: 0.84rem; color: var(--muted); margin-bottom: 12px; }
+    .count-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; font-weight: 600; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .count-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
 
     .auth-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: #ffffff; padding: 10px 12px; border-radius: 10px;
-      margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 0.88rem;
+      background: var(--surface); padding: 10px 12px; border-radius: 14px;
+      margin-bottom: 12px; border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); font-size: 0.88rem;
     }
+    .user-chip { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .avatar-circle {
+      width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
+      background: var(--accent-soft); color: var(--accent);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.78rem;
+    }
+    .user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
     .card, .auth-form {
-      background: #ffffff; border-radius: 12px; padding: 14px;
-      margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      background: var(--surface); border-radius: 16px; padding: 14px;
+      margin-bottom: 12px; border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-    .field label { font-size: 0.84rem; font-weight: 600; color: #374151; }
+    .field label { font-size: 0.84rem; font-weight: 600; color: #334155; }
     .field input, .field textarea, .field select {
-      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.93rem;
+      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 0.93rem; background: #ffffff; color: var(--ink);
     }
     .checkbox-row {
       display: flex; align-items: center; gap: 8px;
-      font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 12px;
+      font-size: 0.9rem; font-weight: 600; color: #334155; margin-bottom: 12px;
     }
     .checkbox-row input { width: auto; margin: 0; }
+
     .btn-primary {
-      width: 100%; padding: 10px 14px; border: none; border-radius: 8px;
-      background: #0369a1; color: #ffffff; font-weight: 600; font-size: 0.94rem; cursor: pointer;
+      width: 100%; padding: 10px 14px; border: none; border-radius: 10px;
+      background: var(--accent); color: #ffffff; font-weight: 600; font-size: 0.94rem; cursor: pointer;
     }
     .btn-secondary {
-      padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
-      background: #f8fafc; color: #111827; font-weight: 600; font-size: 0.82rem; cursor: pointer;
+      padding: 6px 11px; border: 1px solid #cbd5e1; border-radius: 9px;
+      background: var(--surface-muted); color: var(--ink); font-weight: 600; font-size: 0.82rem; cursor: pointer;
     }
     .btn-danger {
-      padding: 6px 10px; border: 1px solid #fecaca; border-radius: 8px;
+      padding: 6px 11px; border: 1px solid #fecaca; border-radius: 9px;
       background: #fef2f2; color: #b91c1c; font-weight: 600; font-size: 0.82rem; cursor: pointer;
     }
+    .btn-whatsapp {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border: 1px solid #bbf7d0; border-radius: 9px;
+      background: var(--wa-soft); color: #15803d; font-weight: 700;
+      font-size: 0.82rem; cursor: pointer; text-decoration: none;
+    }
+    .btn-whatsapp:hover { background: #bbf7d0; }
     .btn-link {
-      background: none; border: none; color: #0369a1; font-weight: 600;
+      background: none; border: none; color: var(--accent); font-weight: 600;
       cursor: pointer; padding: 8px 0 0; font-size: 0.88rem; text-decoration: underline;
       display: block; text-align: left;
     }
-    .tabs {
-      display: flex; gap: 8px; margin-bottom: 16px;
-      border-bottom: 1px solid #d1d5db; padding-bottom: 8px; flex-wrap: wrap;
-    }
-    .tab-btn {
-      padding: 8px 14px; border: 1px solid #cbd5e1; background: #ffffff;
-      border-radius: 8px; cursor: pointer; font-weight: 600;
-    }
-    .tab-btn.active { background: #0369a1; color: #ffffff; border-color: #0369a1; }
 
-    .swipe-zone {
-      touch-action: pan-y;
-      min-height: 240px;
+    /* Timeline sur Principal */
+    .timeline-stream {
+      position: relative;
+      padding-left: 20px;
     }
+    .timeline-stream::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 10px;
+      bottom: 14px;
+      width: 2px;
+      border-left: 2px dashed #cbd5e1;
+    }
+    .timeline-node {
+      position: relative;
+    }
+    .timeline-node::before {
+      content: "";
+      position: absolute;
+      left: -19px;
+      top: 18px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+      border: 2px solid var(--bg);
+    }
+    .timeline-node.node-alert::before { background: #f59e0b; }
+    .timeline-node.node-event::before { background: #10b981; }
+
+    /* Carte événement typographique */
+    .event-body {
+      display: flex; gap: 12px; align-items: flex-start; margin-top: 4px;
+    }
+    .date-stamp {
+      flex-shrink: 0; width: 54px; text-align: center;
+      background: var(--surface-muted); border: 1px solid var(--border);
+      border-radius: 12px; padding: 6px 4px; line-height: 1.1;
+    }
+    .date-stamp .dow { font-size: 0.65rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .date-stamp .day { font-size: 1.15rem; font-weight: 800; color: var(--ink); margin: 2px 0; }
+    .date-stamp .mon { font-size: 0.68rem; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+    .event-main { flex: 1; min-width: 0; }
+    .event-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-top: 10px;
+    }
+
+    .swipe-zone { touch-action: pan-y; min-height: 240px; }
 
     .card-header-drag {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -74,62 +163,109 @@
     }
     .drag-handle {
       cursor: grab; user-select: none; touch-action: none;
-      padding: 4px 8px; border-radius: 6px; background: #f1f5f9;
-      color: #475569; font-weight: 700; font-size: 0.9rem;
+      padding: 4px 8px; border-radius: 8px; background: var(--surface-muted);
+      color: var(--muted); font-weight: 700; font-size: 0.9rem; border: 1px solid var(--border);
     }
-    .drag-handle:active { cursor: grabbing; background: #e0f2fe; color: #0369a1; }
-    .card.dragging { opacity: 0.55; border: 2px dashed #0369a1; }
-    .card.drag-over { border-top: 3px solid #0369a1; }
+    .drag-handle:active { cursor: grabbing; background: var(--accent-soft); color: var(--accent); }
+    .card.dragging { opacity: 0.55; border: 2px dashed var(--accent); }
+    .card.drag-over { border-top: 3px solid var(--accent); }
 
     .badge {
       display: inline-block; font-size: 0.74rem; font-weight: 600;
-      background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 999px;
     }
     .badge-warn { background: #fef3c7; color: #92400e; }
     .badge-ok { background: #dcfce7; color: #166534; }
 
     .expander-box {
-      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
       margin-bottom: 12px; overflow: hidden;
     }
     .expander-summary {
-      padding: 12px 14px; font-weight: 700; cursor: pointer; background: #f8fafc;
+      padding: 12px 14px; font-weight: 700; cursor: pointer; background: var(--surface-muted);
     }
-    .expander-body { padding: 12px 14px; border-top: 1px solid #e2e8f0; }
+    .expander-body { padding: 12px 14px; border-top: 1px solid var(--border); }
 
     .row-item {
       display: flex; justify-content: space-between; align-items: center;
       gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap;
     }
     .row-item:last-child { border-bottom: none; }
-    .user-meta { font-size: 0.82rem; color: #475569; margin-top: 3px; line-height: 1.35; }
+    .user-meta { font-size: 0.82rem; color: var(--muted); margin-top: 3px; line-height: 1.35; }
     .admin-card-item {
-      border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px;
-      margin-top: 10px; background: #f8fafc;
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+      margin-top: 10px; background: var(--surface-muted);
     }
     .actions-row {
       display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
     }
     .vote-option {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
-      margin-top: 6px; cursor: pointer; background: #f8fafc;
+      padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+      margin-top: 6px; cursor: pointer; background: var(--surface-muted);
     }
-    .vote-option.selected { border-color: #0369a1; background: #e0f2fe; font-weight: 600; }
+    .vote-option.selected { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .notif-banner {
-      background: #eff6ff; border-left: 4px solid #0369a1; padding: 10px 12px;
-      border-radius: 8px; margin-bottom: 10px; font-size: 0.88rem;
+      background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b;
+      padding: 11px 13px; border-radius: 14px; margin-bottom: 10px; font-size: 0.88rem;
     }
     .rep-line {
       font-size: 0.86rem; padding: 6px 8px; border-radius: 8px;
-      background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 6px;
+      background: var(--surface-muted); border: 1px solid var(--border); margin-bottom: 6px;
+    }
+
+    /* Floating Command Dock en bas */
+    .floating-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      width: min(544px, calc(100% - 20px));
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 6px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      z-index: 40;
+      overflow-x: auto;
+    }
+    .dock-btn {
+      flex: 1 0 auto;
+      min-width: 62px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px;
+      padding: 7px 8px;
+      border: none;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .dock-btn svg { width: 18px; height: 18px; stroke-width: 2; }
+    .dock-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <h1 id="app-title">Mon Groupe</h1>
+    <div class="top-header">
+      <h1 id="app-title">Mon Groupe</h1>
+      <span id="event-count-pill" class="count-pill"><span class="count-dot"></span><span id="event-count-text">0 à venir</span></span>
+    </div>
     <div id="status" class="status">Vérification de la session...</div>
 
     <!-- ÉCRAN CONNEXION / PREMIÈRE INSCRIPTION -->
@@ -184,47 +320,53 @@
     <!-- APPLICATION PRINCIPALE (MEMBRES VALIDÉS) -->
     <div id="app-content" style="display: none;">
       <div class="auth-bar">
-        <span id="user-info">Connecté</span>
+        <div class="user-chip">
+          <span id="user-avatar" class="avatar-circle">MG</span>
+          <span id="user-info" class="user-label">Connecté</span>
+        </div>
         <button type="button" id="btn-logout" class="btn-secondary">Déconnexion</button>
       </div>
 
-      <nav class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="principal">Principal</button>
-        <button type="button" class="tab-btn role-keyuser" data-tab="keyuser" style="display: none;">KeyUser</button>
-        <button type="button" class="tab-btn role-admin" data-tab="adecider" style="display: none;">À décider</button>
-        <button type="button" class="tab-btn role-admin" data-tab="admin" style="display: none;">Administrateur</button>
-        <button type="button" class="tab-btn role-admin" data-tab="notes" style="display: none;">Notes & Brouillons</button>
-        <button type="button" class="tab-btn role-admin" data-tab="parametres" style="display: none;">Paramètre</button>
-      </nav>
-
       <div id="swipe-zone" class="swipe-zone">
-        <!-- ONGLET 1 : PRINCIPAL -->
+        <!-- ONGLET 1 : PRINCIPAL (TIMELINE) -->
         <section id="tab-principal" class="tab-panel">
-          <div id="zone-notifications"></div>
-
-          <div class="card">
-            <h3>Notifications push sur ce téléphone</h3>
-            <p class="status" style="margin-bottom: 8px;">Recevez les alertes même lorsque l'application est fermée.</p>
-            <button type="button" id="btn-enable-push" class="btn-secondary">Activer les notifications sur cet appareil</button>
-            <div id="push-status" class="status" style="margin-top: 6px; margin-bottom: 0;"></div>
-          </div>
-
-          <h2>Événements à venir</h2>
-          <p class="status" style="margin-bottom: 6px;">Glissez la poignée ⠿ pour réordonner.</p>
-          <div id="liste-evenements"></div>
-
-          <h2>Sondages</h2>
-          <p class="status" style="margin-bottom: 6px;">Glissez la poignée ⠿ pour réordonner ou cliquez sur une option pour voter.</p>
-          <div id="liste-sondages"></div>
-
-          <div class="card">
-            <h3>Modifier mon mot de passe</h3>
-            <div class="field">
-              <label for="new-password">Nouveau mot de passe (6 caractères min.)</label>
-              <input id="new-password" type="password" minlength="6" autocomplete="new-password" />
+          <div class="timeline-stream">
+            <div class="timeline-node node-alert">
+              <div id="zone-notifications"></div>
             </div>
-            <button type="button" id="btn-change-password" class="btn-secondary">Mettre à jour le mot de passe</button>
-            <div id="password-change-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+
+            <div class="timeline-node">
+              <div class="card">
+                <h3>Notifications push sur ce téléphone</h3>
+                <p class="status" style="margin-bottom: 8px;">Recevez les alertes même lorsque l'application est fermée.</p>
+                <button type="button" id="btn-enable-push" class="btn-secondary">Activer les notifications sur cet appareil</button>
+                <div id="push-status" class="status" style="margin-top: 6px; margin-bottom: 0;"></div>
+              </div>
+            </div>
+
+            <div class="timeline-node node-event">
+              <h2>Événements à venir</h2>
+              <p class="status" style="margin-bottom: 8px;">Glissez la poignée ⠿ pour réordonner.</p>
+              <div id="liste-evenements"></div>
+            </div>
+
+            <div class="timeline-node">
+              <h2>Sondages</h2>
+              <p class="status" style="margin-bottom: 8px;">Glissez la poignée ⠿ pour réordonner ou cliquez sur une option pour voter.</p>
+              <div id="liste-sondages"></div>
+            </div>
+
+            <div class="timeline-node">
+              <div class="card">
+                <h3>Modifier mon mot de passe</h3>
+                <div class="field">
+                  <label for="new-password">Nouveau mot de passe (6 caractères min.)</label>
+                  <input id="new-password" type="password" minlength="6" autocomplete="new-password" />
+                </div>
+                <button type="button" id="btn-change-password" class="btn-secondary">Mettre à jour le mot de passe</button>
+                <div id="password-change-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -410,11 +552,55 @@
               <label for="param-options-accueil">Choix combobox « Accueil dans mon foyer ? » (séparés par des virgules)</label>
               <input id="param-options-accueil" type="text" required />
             </div>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+            <h3>Bouton WhatsApp (paramétrable)</h3>
+            <div class="checkbox-row">
+              <input id="param-wa-actif" type="checkbox" checked />
+              <label for="param-wa-actif">Afficher le bouton WhatsApp sur les événements</label>
+            </div>
+            <div class="field">
+              <label for="param-wa-cible">Numéro WhatsApp destinataire (optionnel, ex : 33612345678 — vide = choix libre)</label>
+              <input id="param-wa-cible" type="text" placeholder="Ex : 33612345678" />
+            </div>
+            <div class="field">
+              <label for="param-wa-modele">Modèle de message ({titre}, {date}, {lieu}, {description}, {groupe})</label>
+              <textarea id="param-wa-modele" rows="3"></textarea>
+            </div>
+
             <button type="submit" class="btn-primary">Enregistrer les paramètres</button>
             <div id="param-save-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
           </form>
         </section>
       </div>
+
+      <!-- FLOATING COMMAND DOCK -->
+      <nav id="floating-dock" class="floating-dock" aria-label="Navigation principale">
+        <button type="button" class="dock-btn active" data-tab="principal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+          <span>Principal</span>
+        </button>
+        <button type="button" class="dock-btn role-keyuser" data-tab="keyuser" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11.5 11.5L21 2m-3 3l3 3m-5-1l2.5 2.5"/></svg>
+          <span>KeyUser</span>
+        </button>
+        <button type="button" class="dock-btn role-admin" data-tab="adecider" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3v18M5 7h14M7 7l-3 7h6L7 7zm10 0l-3 7h6l-3-7z"/></svg>
+          <span>À décider</span>
+        </button>
+        <button type="button" class="dock-btn role-admin" data-tab="admin" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Admin</span>
+        </button>
+        <button type="button" class="dock-btn role-admin" data-tab="notes" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          <span>Notes</span>
+        </button>
+        <button type="button" class="dock-btn role-admin" data-tab="parametres" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Paramètres</span>
+        </button>
+      </nav>
     </div>
   </div>
 
@@ -424,13 +610,17 @@
     const VAPID_PUBLIC_KEY = "COLLER_ICI_VOTRE_CLE_PUBLIQUE_VAPID";
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const DEFAULT_WA_TEMPLATE = "📅 *{titre}* ({groupe})\n🗓️ {date}\n📍 {lieu}\n{description}";
+
     const appTitleEl = document.getElementById("app-title");
+    const eventCountTextEl = document.getElementById("event-count-text");
     const statusEl = document.getElementById("status");
     const authContainerEl = document.getElementById("auth-container");
     const loginBoxEl = document.getElementById("login-box");
     const signupBoxEl = document.getElementById("signup-box");
     const pendingBoxEl = document.getElementById("pending-box");
     const appContentEl = document.getElementById("app-content");
+    const userAvatarEl = document.getElementById("user-avatar");
     const userInfoEl = document.getElementById("user-info");
     const swipeZoneEl = document.getElementById("swipe-zone");
 
@@ -439,7 +629,10 @@
     let parametresApp = {
       nom_groupe: "Mon Groupe",
       options_presence: ["Oui", "Non", "Peut-être"],
-      options_accueil: ["Oui", "Non", "Peut-être"]
+      options_accueil: ["Oui", "Non", "Peut-être"],
+      whatsapp_actif: true,
+      whatsapp_cible: "",
+      whatsapp_modele: DEFAULT_WA_TEMPLATE
     };
 
     document.getElementById("btn-show-signup").addEventListener("click", () => {
@@ -458,41 +651,90 @@
       document.title = propre;
     }
 
+    function lireCacheWhatsApp() {
+      try {
+        const raw = localStorage.getItem("config_whatsapp_groupe");
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function ecrireCacheWhatsApp(cfg) {
+      try {
+        localStorage.setItem("config_whatsapp_groupe", JSON.stringify(cfg));
+      } catch (_) {}
+    }
+
     async function chargerParametres() {
-      const { data } = await supabaseClient
+      const cacheWa = lireCacheWhatsApp();
+      const { data, error } = await supabaseClient
         .from("parametres_groupe")
-        .select("nom_groupe, options_presence, options_accueil")
+        .select("*")
         .eq("id", 1)
         .maybeSingle();
 
-      if (data) {
+      if (!error && data) {
         parametresApp = {
           nom_groupe: data.nom_groupe || "Mon Groupe",
           options_presence: Array.isArray(data.options_presence) && data.options_presence.length ? data.options_presence : ["Oui", "Non", "Peut-être"],
-          options_accueil: Array.isArray(data.options_accueil) && data.options_accueil.length ? data.options_accueil : ["Oui", "Non", "Peut-être"]
+          options_accueil: Array.isArray(data.options_accueil) && data.options_accueil.length ? data.options_accueil : ["Oui", "Non", "Peut-être"],
+          whatsapp_actif: typeof data.whatsapp_actif === "boolean" ? data.whatsapp_actif : (cacheWa ? Boolean(cacheWa.whatsapp_actif) : true),
+          whatsapp_cible: data.whatsapp_cible ?? (cacheWa ? (cacheWa.whatsapp_cible || "") : ""),
+          whatsapp_modele: data.whatsapp_modele || (cacheWa && cacheWa.whatsapp_modele) || DEFAULT_WA_TEMPLATE
         };
+      } else if (cacheWa) {
+        parametresApp.whatsapp_actif = Boolean(cacheWa.whatsapp_actif);
+        parametresApp.whatsapp_cible = cacheWa.whatsapp_cible || "";
+        parametresApp.whatsapp_modele = cacheWa.whatsapp_modele || DEFAULT_WA_TEMPLATE;
       }
+
       appliquerNomGroupe(parametresApp.nom_groupe);
 
       const inputNom = document.getElementById("param-nom-groupe");
       const inputPres = document.getElementById("param-options-presence");
       const inputAcc = document.getElementById("param-options-accueil");
+      const inputWaActif = document.getElementById("param-wa-actif");
+      const inputWaCible = document.getElementById("param-wa-cible");
+      const inputWaModele = document.getElementById("param-wa-modele");
+
       if (inputNom) inputNom.value = parametresApp.nom_groupe;
       if (inputPres) inputPres.value = parametresApp.options_presence.join(", ");
       if (inputAcc) inputAcc.value = parametresApp.options_accueil.join(", ");
+      if (inputWaActif) inputWaActif.checked = Boolean(parametresApp.whatsapp_actif);
+      if (inputWaCible) inputWaCible.value = parametresApp.whatsapp_cible || "";
+      if (inputWaModele) inputWaModele.value = parametresApp.whatsapp_modele || DEFAULT_WA_TEMPLATE;
+    }
+
+    function construireUrlWhatsApp({ titre = "", date = "", lieu = "", description = "" }) {
+      const modele = parametresApp.whatsapp_modele || DEFAULT_WA_TEMPLATE;
+      const texte = modele
+        .replaceAll("{titre}", titre)
+        .replaceAll("{date}", date)
+        .replaceAll("{lieu}", lieu || "Lieu à préciser")
+        .replaceAll("{description}", description || "")
+        .replaceAll("{groupe}", parametresApp.nom_groupe || "Mon Groupe")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+
+      const cible = (parametresApp.whatsapp_cible || "").trim();
+      const chiffres = cible.replace(/\D/g, "");
+      const base = chiffres ? `https://wa.me/${chiffres}` : "https://wa.me/";
+      return `${base}?text=${encodeURIComponent(texte)}`;
     }
 
     function getOngletsVisibles() {
-      return Array.from(document.querySelectorAll(".tab-btn"))
+      return Array.from(document.querySelectorAll(".dock-btn"))
         .filter((btn) => btn.style.display !== "none")
         .map((btn) => btn.dataset.tab);
     }
 
     function appliquerDroitsOnglets(role) {
-      document.querySelector('.tab-btn[data-tab="keyuser"]').style.display =
-        (role === "sub_admin" || role === "admin") ? "inline-block" : "none";
-      document.querySelectorAll('.tab-btn.role-admin').forEach((btn) => {
-        btn.style.display = (role === "admin") ? "inline-block" : "none";
+      document.querySelector('.dock-btn[data-tab="keyuser"]').style.display =
+        (role === "sub_admin" || role === "admin") ? "flex" : "none";
+      document.querySelectorAll('.dock-btn.role-admin').forEach((btn) => {
+        btn.style.display = (role === "admin") ? "flex" : "none";
       });
       const keyuserAdminTools = document.getElementById("keyuser-admin-tools");
       if (keyuserAdminTools) {
@@ -504,13 +746,13 @@
       const visibles = getOngletsVisibles();
       const cible = visibles.includes(nom) ? nom : "principal";
 
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === cible));
+      document.querySelectorAll(".dock-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === cible));
       document.querySelectorAll(".tab-panel").forEach((p) => {
         p.style.display = (p.id === `tab-${cible}`) ? "block" : "none";
       });
     }
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
+    document.querySelectorAll(".dock-btn").forEach((btn) => {
       btn.addEventListener("click", () => ouvrirOnglet(btn.dataset.tab));
     });
 
@@ -538,7 +780,7 @@
       const visibles = getOngletsVisibles();
       if (visibles.length < 2) return;
 
-      const actifBtn = document.querySelector(".tab-btn.active");
+      const actifBtn = document.querySelector(".dock-btn.active");
       const currentIndex = actifBtn ? visibles.indexOf(actifBtn.dataset.tab) : 0;
       if (currentIndex === -1) return;
 
@@ -841,12 +1083,25 @@
       }
 
       statusEl.textContent = `${data.length} événement(s) à venir`;
+      if (eventCountTextEl) eventCountTextEl.textContent = `${data.length} à venir`;
       listeEl.innerHTML = data.length === 0
         ? '<div class="card"><p class="status">Aucun événement validé à venir.</p></div>'
         : "";
 
       data.forEach((ev) => {
-        const dateStr = new Date(ev.date_debut).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
+        const d = new Date(ev.date_debut);
+        const dow = d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+        const day = d.toLocaleDateString("fr-FR", { day: "2-digit" });
+        const mon = d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
+        const dateStr = d.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
+
+        const waUrl = construireUrlWhatsApp({
+          titre: ev.titre,
+          date: dateStr,
+          lieu: ev.lieu || "",
+          description: ev.description || ""
+        });
+
         const card = document.createElement("div");
         card.className = "card";
         card.dataset.id = ev.id;
@@ -856,9 +1111,21 @@
             <span class="badge badge-ok">Validé</span>
             <span class="drag-handle" title="Glisser pour déplacer">⠿</span>
           </div>
-          <h3>${ev.titre}</h3>
-          <div class="status">📅 ${dateStr}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
-          <p style="margin:0;font-size:0.9rem;">${ev.description || ""}</p>
+          <div class="event-body">
+            <div class="date-stamp" aria-hidden="true">
+              <div class="dow">${dow}</div>
+              <div class="day">${day}</div>
+              <div class="mon">${mon}</div>
+            </div>
+            <div class="event-main">
+              <h3>${ev.titre}</h3>
+              <div class="status" style="margin-bottom:6px;">📅 ${dateStr}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
+              <p style="margin:0;font-size:0.9rem;">${ev.description || ""}</p>
+            </div>
+          </div>
+          <div class="event-footer">
+            ${parametresApp.whatsapp_actif ? `<a class="btn-whatsapp" href="${waUrl}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>` : "<span></span>"}
+          </div>
         `;
         listeEl.appendChild(card);
       });
@@ -1689,22 +1956,59 @@
       const nomGroupe = document.getElementById("param-nom-groupe").value.trim() || "Mon Groupe";
       const optsPresence = document.getElementById("param-options-presence").value.split(",").map((x) => x.trim()).filter(Boolean);
       const optsAccueil = document.getElementById("param-options-accueil").value.split(",").map((x) => x.trim()).filter(Boolean);
+      const waActif = document.getElementById("param-wa-actif").checked;
+      const waCible = document.getElementById("param-wa-cible").value.trim();
+      const waModele = document.getElementById("param-wa-modele").value.trim() || DEFAULT_WA_TEMPLATE;
 
       if (!optsPresence.length || !optsAccueil.length) {
         saveMsg.textContent = "Ajoutez au moins un choix pour chaque combobox.";
         return;
       }
 
-      const { error } = await supabaseClient
+      ecrireCacheWhatsApp({ whatsapp_actif: waActif, whatsapp_cible: waCible, whatsapp_modele: waModele });
+
+      const payloadComplet = {
+        nom_groupe: nomGroupe,
+        options_presence: optsPresence,
+        options_accueil: optsAccueil,
+        whatsapp_actif: waActif,
+        whatsapp_cible: waCible,
+        whatsapp_modele: waModele,
+        updated_at: new Date().toISOString()
+      };
+
+      let { error } = await supabaseClient
         .from("parametres_groupe")
-        .update({ nom_groupe: nomGroupe, options_presence: optsPresence, options_accueil: optsAccueil, updated_at: new Date().toISOString() })
+        .update(payloadComplet)
         .eq("id", 1);
+
+      // Repli si les colonnes whatsapp_* ne sont pas encore créées dans parametres_groupe
+      if (error && /column|whatsapp_/i.test(error.message)) {
+        const resFallback = await supabaseClient
+          .from("parametres_groupe")
+          .update({
+            nom_groupe: nomGroupe,
+            options_presence: optsPresence,
+            options_accueil: optsAccueil,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", 1);
+        error = resFallback.error;
+      }
 
       if (error) { saveMsg.textContent = "Erreur : " + error.message; return; }
 
-      parametresApp = { nom_groupe: nomGroupe, options_presence: optsPresence, options_accueil: optsAccueil };
+      parametresApp = {
+        nom_groupe: nomGroupe,
+        options_presence: optsPresence,
+        options_accueil: optsAccueil,
+        whatsapp_actif: waActif,
+        whatsapp_cible: waCible,
+        whatsapp_modele: waModele
+      };
       appliquerNomGroupe(nomGroupe);
       saveMsg.textContent = "Paramètres enregistrés ✓";
+      await chargerEvenementsFuturs();
       await chargerPageKeyUser();
       await chargerPageAdmin();
       await chargerPageADecider();
@@ -1784,6 +2088,13 @@
       alert("Notification envoyée !");
     });
 
+    function calculerInitiales(nomOuEmail) {
+      const propre = (nomOuEmail || "MG").trim();
+      const parts = propre.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return propre.slice(0, 2).toUpperCase();
+    }
+
     // --- GESTION DE SESSION ---
     async function initialiserSession(session) {
       await chargerParametres();
@@ -1820,7 +2131,9 @@
       pendingBoxEl.style.display = "none";
       appContentEl.style.display = "block";
       roleUtilisateur = membre.role || "read_only";
-      userInfoEl.textContent = `${membre.nom_affichage || session.user.email} (${roleUtilisateur})`;
+      const labelNom = membre.nom_affichage || session.user.email;
+      userInfoEl.textContent = `${labelNom} (${roleUtilisateur})`;
+      userAvatarEl.textContent = calculerInitiales(labelNom);
 
       appliquerDroitsOnglets(roleUtilisateur);
       ouvrirOnglet("principal");
