@@ -287,12 +287,12 @@
         </div>
         <button type="submit" class="btn-primary">Se connecter</button>
         <button type="button" id="btn-forgot-password" class="btn-link">Mot de passe oublié ? Recevoir un lien de réinitialisation</button>
-        <button type="button" id="btn-show-signup" class="btn-link">Première connexion ? Demander la création d'un compte</button>
+        <button type="button" id="btn-show-signup" class="btn-link">Première connexion ? Créer un compte</button>
       </form>
 
       <form id="signup-box" class="auth-form" style="display: none;">
-        <h2>Demande de création de compte</h2>
-        <p class="status">Votre demande sera envoyée à l'administrateur pour validation.</p>
+        <h2>Création de compte</h2>
+        <p class="status">Votre compte sera créé automatiquement avec un accès en lecture seule.</p>
         <div class="field">
           <label for="signup-nom">Nom et prénom</label>
           <input id="signup-nom" type="text" placeholder="Ex : DUPONT Jean" required />
@@ -309,8 +309,8 @@
           <label for="signup-password">Mot de passe personnel (6 caractères min.)</label>
           <input id="signup-password" type="password" minlength="6" autocomplete="new-password" required />
         </div>
-        <button type="submit" class="btn-primary">Envoyer ma demande</button>
-        <button type="button" id="btn-show-login" class="btn-link">J'ai déjà un compte validé : se connecter</button>
+        <button type="submit" class="btn-primary">Créer mon compte</button>
+        <button type="button" id="btn-show-login" class="btn-link">J'ai déjà un compte : se connecter</button>
       </form>
     </div>
 
@@ -2147,7 +2147,7 @@
         authContainerEl.style.display = "block";
         pendingBoxEl.style.display = "none";
         appContentEl.style.display = "none";
-        statusEl.textContent = "Connectez-vous ou demandez la création de votre compte.";
+        statusEl.textContent = "Connectez-vous ou créez votre compte.";
         return;
       }
 
@@ -2159,11 +2159,35 @@
         .update({ derniere_connexion: new Date().toISOString() })
         .eq("user_id", session.user.id);
 
-      const { data: membre, error } = await supabaseClient
+      let { data: membre, error } = await supabaseClient
         .from("membres_groupe")
         .select("nom_affichage, famille, role, statut")
         .eq("user_id", session.user.id)
         .maybeSingle();
+
+      // Repli automatique si le trigger SQL n'a pas encore créé la ligne
+      if (!error && !membre) {
+        const meta = session.user.user_metadata || {};
+        const { data: nouveauMembre, error: insErr } = await supabaseClient
+          .from("membres_groupe")
+          .upsert(
+            {
+              user_id: session.user.id,
+              email: session.user.email,
+              nom_affichage: meta.nom_affichage || session.user.email.split("@")[0],
+              famille: meta.famille || null,
+              role: "read_only",
+              statut: "valide"
+            },
+            { onConflict: "user_id" }
+          )
+          .select("nom_affichage, famille, role, statut")
+          .maybeSingle();
+
+        if (!insErr && nouveauMembre) {
+          membre = nouveauMembre;
+        }
+      }
 
       if (error || !membre || membre.statut !== "valide") {
         pendingBoxEl.style.display = "block";
@@ -2217,32 +2241,30 @@
       const email = document.getElementById("signup-email").value.trim();
       const password = document.getElementById("signup-password").value;
 
-      statusEl.textContent = "Envoi de votre demande...";
-      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      statusEl.textContent = "Création du compte en cours...";
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            nom_affichage: nom,
+            famille: famille || null
+          }
+        }
+      });
 
       if (error || !data.user) {
         statusEl.textContent = "Erreur inscription : " + (error ? error.message : "Compte non créé");
         return;
       }
 
-      const { error: memError } = await supabaseClient.from("membres_groupe").insert({
-        user_id: data.user.id,
-        email,
-        nom_affichage: nom,
-        famille: famille || null,
-        role: "read_only",
-        statut: "en_attente"
-      });
-      if (memError) { statusEl.textContent = "Erreur création profil : " + memError.message; return; }
-
-      await supabaseClient.from("notifications").insert({
-        titre: "Nouvelle demande de compte",
-        message: `${nom} (${email}) demande l'accès à ${parametresApp.nom_groupe}.`,
-        cible_role: "admin",
-        cree_par: data.user.id
-      });
-
-      await initialiserSession(data.session);
+      if (data.session) {
+        await initialiserSession(data.session);
+      } else {
+        statusEl.textContent = "Compte créé ✓ Vérifiez votre boîte e-mail si une confirmation est requise, puis connectez-vous.";
+        signupBoxEl.style.display = "none";
+        loginBoxEl.style.display = "block";
+      }
     });
 
     const deconnecter = async () => {
