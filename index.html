@@ -199,6 +199,11 @@
     .actions-row {
       display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
     }
+    .notif-edit-box {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid #fde68a;
+      display: none;
+    }
+    .notif-edit-box.open { display: block; }
     .vote-option {
       display: flex; justify-content: space-between; align-items: center;
       padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
@@ -965,25 +970,34 @@
     });
 
     // --- MODIFICATION / SUPPRESSION NOTIFICATION ---
-    async function modifierNotification(notif) {
-      const nouveauTitre = prompt("Nouveau titre de la notification :", notif.titre);
-      if (nouveauTitre === null || !nouveauTitre.trim()) return;
-      const nouveauMessage = prompt("Nouveau message :", notif.message || "");
-      if (nouveauMessage === null) return;
-
+    async function enregistrerModificationNotification(id, titre, message) {
+      const titrePropre = (titre || "").trim();
+      if (!titrePropre) {
+        alert("Le titre de la notification ne peut pas être vide.");
+        return false;
+      }
       const { error } = await supabaseClient
         .from("notifications")
-        .update({ titre: nouveauTitre.trim(), message: nouveauMessage.trim() })
-        .eq("id", notif.id);
+        .update({ titre: titrePropre, message: (message || "").trim() })
+        .eq("id", id);
 
       if (error) {
         alert("Erreur modification notification : " + error.message);
-        return;
+        return false;
       }
       await chargerNotifications();
       if (roleUtilisateur === "admin") {
         await chargerNotificationsAdmin();
       }
+      return true;
+    }
+
+    async function modifierNotification(notif) {
+      const nouveauTitre = prompt("Nouveau titre de la notification :", notif.titre);
+      if (nouveauTitre === null || !nouveauTitre.trim()) return;
+      const nouveauMessage = prompt("Nouveau message :", notif.message || "");
+      if (nouveauMessage === null) return;
+      await enregistrerModificationNotification(notif.id, nouveauTitre, nouveauMessage);
     }
 
     async function supprimerNotification(notif) {
@@ -1034,6 +1048,14 @@
       });
     }
 
+    function echapperHtml(texte) {
+      return String(texte || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     // --- CHARGEMENT PAGE PRINCIPAL ---
     async function chargerNotifications() {
       const zone = document.getElementById("zone-notifications");
@@ -1047,19 +1069,41 @@
       (data || []).forEach((n) => {
         const div = document.createElement("div");
         div.className = "notif-banner";
-        div.innerHTML = `<strong>🔔 ${n.titre}</strong><br>${n.message}`;
-
-        if (roleUtilisateur === "admin") {
-          const actions = document.createElement("div");
-          actions.className = "actions-row";
-          actions.innerHTML = `
+        div.innerHTML = `
+          <div><strong>🔔 ${echapperHtml(n.titre)}</strong><br>${echapperHtml(n.message || "")}</div>
+          <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-notif">Modifier</button>
             <button type="button" class="btn-danger btn-del-notif">Supprimer</button>
-          `;
-          actions.querySelector(".btn-edit-notif").addEventListener("click", () => modifierNotification(n));
-          actions.querySelector(".btn-del-notif").addEventListener("click", () => supprimerNotification(n));
-          div.appendChild(actions);
-        }
+          </div>
+          <div class="notif-edit-box">
+            <div class="field">
+              <label>Titre</label>
+              <input type="text" class="edit-notif-titre" value="${echapperHtml(n.titre)}" />
+            </div>
+            <div class="field">
+              <label>Message</label>
+              <textarea class="edit-notif-message" rows="2">${echapperHtml(n.message || "")}</textarea>
+            </div>
+            <div class="actions-row" style="margin-top:0;">
+              <button type="button" class="btn-secondary btn-save-notif-inline">Enregistrer</button>
+              <button type="button" class="btn-secondary btn-cancel-notif-inline">Annuler</button>
+            </div>
+          </div>
+        `;
+
+        const editBox = div.querySelector(".notif-edit-box");
+        div.querySelector(".btn-edit-notif").addEventListener("click", () => {
+          editBox.classList.toggle("open");
+        });
+        div.querySelector(".btn-cancel-notif-inline").addEventListener("click", () => {
+          editBox.classList.remove("open");
+        });
+        div.querySelector(".btn-save-notif-inline").addEventListener("click", async () => {
+          const newTitle = div.querySelector(".edit-notif-titre").value;
+          const newMsg = div.querySelector(".edit-notif-message").value;
+          await enregistrerModificationNotification(n.id, newTitle, newMsg);
+        });
+        div.querySelector(".btn-del-notif").addEventListener("click", () => supprimerNotification(n));
 
         zone.appendChild(div);
       });
@@ -1118,9 +1162,9 @@
               <div class="mon">${mon}</div>
             </div>
             <div class="event-main">
-              <h3>${ev.titre}</h3>
-              <div class="status" style="margin-bottom:6px;">📅 ${dateStr}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
-              <p style="margin:0;font-size:0.9rem;">${ev.description || ""}</p>
+              <h3>${echapperHtml(ev.titre)}</h3>
+              <div class="status" style="margin-bottom:6px;">📅 ${echapperHtml(dateStr)}${ev.lieu ? " — 📍 " + echapperHtml(ev.lieu) : ""}</div>
+              <p style="margin:0;font-size:0.9rem;">${echapperHtml(ev.description || "")}</p>
             </div>
           </div>
           <div class="event-footer">
@@ -1161,7 +1205,7 @@
             <span class="badge">${estMultiple ? "Choix multiple" : "Choix unique"}</span>
             <span class="drag-handle" title="Glisser pour déplacer">⠿</span>
           </div>
-          <h3>📊 ${s.question}</h3>
+          <h3>📊 ${echapperHtml(s.question)}</h3>
         `;
 
         (s.options_sondage || []).forEach((opt) => {
@@ -1171,7 +1215,7 @@
 
           const btnOpt = document.createElement("div");
           btnOpt.className = "vote-option" + (estSelectionne ? " selected" : "");
-          btnOpt.innerHTML = `<span>${estSelectionne ? "✅ " : ""}${opt.libelle}</span><span>${nbVotes} vote(s)</span>`;
+          btnOpt.innerHTML = `<span>${estSelectionne ? "✅ " : ""}${echapperHtml(opt.libelle)}</span><span>${nbVotes} vote(s)</span>`;
 
           btnOpt.addEventListener("click", async () => {
             if (estMultiple) {
