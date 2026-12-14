@@ -40,7 +40,7 @@
     h1 { font-size: 1.42rem; margin: 0; color: var(--ink); letter-spacing: -0.02em; }
     h2 { font-size: 1.08rem; margin: 16px 0 8px; color: var(--ink); letter-spacing: -0.01em; }
     h3 { font-size: 0.98rem; margin: 0 0 6px; color: var(--ink); }
-    .status { font-size: 0.84rem; color: var(--muted); margin-bottom: 12px; }
+    .status { font-size: 0.84rem; color: var(--muted); margin-bottom: 10px; }
     .count-pill {
       display: inline-flex; align-items: center; gap: 6px;
       font-size: 0.78rem; font-weight: 600; color: var(--muted);
@@ -49,20 +49,41 @@
     }
     .count-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
 
-    .auth-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: var(--surface); padding: 10px 12px; border-radius: 14px;
-      margin-bottom: 12px; border: 1px solid var(--border);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); font-size: 0.88rem;
+    /* Barre supérieure : statut + déblocage rapide KeyUser */
+    .top-access-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .top-access-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap;
     }
     .user-chip { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .avatar-circle {
-      width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0;
+      width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0;
       background: var(--accent-soft); color: var(--accent);
       display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 0.78rem;
+      font-weight: 700; font-size: 0.76rem;
     }
-    .user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.88rem; }
+
+    .keyuser-unlock-form {
+      display: flex; align-items: center; gap: 6px;
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9;
+      flex-wrap: wrap;
+    }
+    .keyuser-unlock-form input {
+      flex: 1 1 140px; min-width: 120px;
+      padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 9px;
+      font-size: 0.86rem; background: var(--surface-muted); color: var(--ink);
+    }
+    .keyuser-feedback {
+      font-size: 0.78rem; color: var(--muted); margin-top: 5px;
+    }
 
     .card, .auth-form {
       background: var(--surface); border-radius: 16px; padding: 14px;
@@ -271,12 +292,12 @@
       <h1 id="app-title">Mon Groupe</h1>
       <span id="event-count-pill" class="count-pill"><span class="count-dot"></span><span id="event-count-text">0 à venir</span></span>
     </div>
-    <div id="status" class="status">Vérification de la session...</div>
+    <div id="status" class="status">Chargement...</div>
 
-    <!-- ÉCRAN CONNEXION / PREMIÈRE INSCRIPTION -->
+    <!-- MODALE / FORMULAIRE CONNEXION ADMIN (SUR DEMANDE) -->
     <div id="auth-container" style="display: none;">
       <form id="login-box" class="auth-form">
-        <h2>Connexion</h2>
+        <h2>Connexion Admin</h2>
         <div class="field">
           <label for="login-email">Adresse e-mail</label>
           <input id="login-email" type="email" autocomplete="email" required />
@@ -287,49 +308,31 @@
         </div>
         <button type="submit" class="btn-primary">Se connecter</button>
         <button type="button" id="btn-forgot-password" class="btn-link">Mot de passe oublié ? Recevoir un lien de réinitialisation</button>
-        <button type="button" id="btn-show-signup" class="btn-link">Première connexion ? Créer un compte</button>
-      </form>
-
-      <form id="signup-box" class="auth-form" style="display: none;">
-        <h2>Création de compte</h2>
-        <p class="status">Votre compte sera créé automatiquement avec un accès en lecture seule.</p>
-        <div class="field">
-          <label for="signup-nom">Nom et prénom</label>
-          <input id="signup-nom" type="text" placeholder="Ex : DUPONT Jean" required />
-        </div>
-        <div class="field">
-          <label for="signup-famille">Famille (optionnel)</label>
-          <input id="signup-famille" type="text" placeholder="Ex : Famille Dupont" />
-        </div>
-        <div class="field">
-          <label for="signup-email">Adresse e-mail</label>
-          <input id="signup-email" type="email" autocomplete="email" required />
-        </div>
-        <div class="field">
-          <label for="signup-password">Mot de passe personnel (6 caractères min.)</label>
-          <input id="signup-password" type="password" minlength="6" autocomplete="new-password" required />
-        </div>
-        <button type="submit" class="btn-primary">Créer mon compte</button>
-        <button type="button" id="btn-show-login" class="btn-link">J'ai déjà un compte : se connecter</button>
+        <button type="button" id="btn-back-readonly" class="btn-link">← Retour à la lecture seule</button>
       </form>
     </div>
 
-    <!-- ÉCRAN EN ATTENTE DE VALIDATION ADMIN -->
-    <div id="pending-box" class="card" style="display: none;">
-      <span class="badge badge-warn">En attente de validation</span>
-      <h2>Compte en cours de vérification</h2>
-      <p class="status">Votre demande a bien été transmise à l'administrateur. Dès qu'il l'aura validée, vous pourrez accéder à l'application avec votre e-mail et votre mot de passe.</p>
-      <button type="button" id="btn-logout-pending" class="btn-secondary">Se déconnecter</button>
-    </div>
-
-    <!-- APPLICATION PRINCIPALE (MEMBRES VALIDÉS) -->
-    <div id="app-content" style="display: none;">
-      <div class="auth-bar">
-        <div class="user-chip">
-          <span id="user-avatar" class="avatar-circle">MG</span>
-          <span id="user-info" class="user-label">Connecté</span>
+    <!-- APPLICATION PRINCIPALE (ACCESSIBLE DIRECTEMENT EN LECTURE SEULE) -->
+    <div id="app-content">
+      <div class="top-access-bar">
+        <div class="top-access-row">
+          <div class="user-chip">
+            <span id="user-avatar" class="avatar-circle">MG</span>
+            <span id="user-info" class="user-label">Lecture seule</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="btn-lock-keyuser" class="btn-secondary" style="display:none;">Verrouiller KeyUser</button>
+            <button type="button" id="btn-open-admin-login" class="btn-secondary">Admin</button>
+            <button type="button" id="btn-logout-session" class="btn-secondary" style="display:none;">Déconnexion</button>
+          </div>
         </div>
-        <button type="button" id="btn-logout" class="btn-secondary">Déconnexion</button>
+
+        <form id="keyuser-code-form" class="keyuser-unlock-form">
+          <input id="keyuser-code-input" type="password" autocomplete="off" placeholder="Code accès KeyUser..." aria-label="Code accès KeyUser" />
+          <input id="keyuser-name-input" type="text" placeholder="Prénom / Foyer (optionnel)" aria-label="Prénom ou foyer KeyUser" style="flex: 0.8 1 120px;" />
+          <button type="submit" class="btn-secondary">Débloquer KeyUser</button>
+        </form>
+        <div id="keyuser-code-feedback" class="keyuser-feedback">Accès lecture seule actif pour tous. Saisissez le code KeyUser pour débloquer l'onglet KeyUser.</div>
       </div>
 
       <div id="swipe-zone" class="swipe-zone">
@@ -340,7 +343,7 @@
               <div id="zone-notifications"></div>
             </div>
 
-            <div class="timeline-node">
+            <div id="card-push-container" class="timeline-node" style="display: none;">
               <div class="card">
                 <h3>Notifications push sur ce téléphone</h3>
                 <p class="status" style="margin-bottom: 8px;">Recevez les alertes même lorsque l'application est fermée.</p>
@@ -351,17 +354,17 @@
 
             <div class="timeline-node node-event">
               <h2>Événements à venir</h2>
-              <p class="status" style="margin-bottom: 8px;">Glissez la poignée ⠿ pour réordonner.</p>
+              <p id="hint-drag-events" class="status" style="margin-bottom: 8px; display: none;">Glissez la poignée ⠿ pour réordonner.</p>
               <div id="liste-evenements"></div>
             </div>
 
             <div class="timeline-node">
               <h2>Sondages</h2>
-              <p class="status" style="margin-bottom: 8px;">Glissez la poignée ⠿ pour réordonner ou cliquez sur une option pour voter.</p>
+              <p id="hint-drag-polls" class="status" style="margin-bottom: 8px;">Cliquez sur une option pour voter.</p>
               <div id="liste-sondages"></div>
             </div>
 
-            <div class="timeline-node">
+            <div id="card-password-container" class="timeline-node" style="display: none;">
               <div class="card">
                 <h3>Modifier mon mot de passe</h3>
                 <div class="field">
@@ -375,7 +378,7 @@
           </div>
         </section>
 
-        <!-- ONGLET 2 : KEYUSER (sub_admin et admin) -->
+        <!-- ONGLET 2 : KEYUSER (débloqué par code ou rôle sub_admin / admin) -->
         <section id="tab-keyuser" class="tab-panel" style="display: none;">
           <h2>Samedis après-midi — Disponibilités et accueil</h2>
           <p class="status">Tous les samedis après-midi sont générés automatiquement sur 2 mois à l'avance. Répondez aux deux questions pour chaque date.</p>
@@ -402,7 +405,7 @@
           <h2>Espace Administrateur</h2>
 
           <details class="expander-box" open>
-            <summary class="expander-summary">1. Validation des comptes et rôles</summary>
+            <summary class="expander-summary">1. Comptes KeyUsers et Administrateurs</summary>
             <div class="expander-body">
               <div id="admin-membres-status" class="status">Chargement...</div>
               <div id="admin-membres-liste"></div>
@@ -495,7 +498,7 @@
                 <div class="field">
                   <label>Destinataires</label>
                   <select id="notif-cible">
-                    <option value="tous">Tous les membres validés</option>
+                    <option value="tous">Tous les membres</option>
                     <option value="sub_admin">KeyUsers et Administrateurs</option>
                     <option value="admin">Administrateurs uniquement</option>
                   </select>
@@ -537,7 +540,7 @@
           <h2>Paramètres de l'application</h2>
 
           <details class="expander-box" open>
-            <summary class="expander-summary">Gestion des rôles et accès utilisateurs</summary>
+            <summary class="expander-summary">Gestion des rôles KeyUsers / Admins</summary>
             <div class="expander-body">
               <div id="param-users-status" class="status">Chargement des utilisateurs...</div>
               <div id="param-users-liste"></div>
@@ -550,6 +553,10 @@
               <input id="param-nom-groupe" type="text" required />
             </div>
             <div class="field">
+              <label for="param-code-keyuser">Code de déblocage immédiat KeyUser</label>
+              <input id="param-code-keyuser" type="text" placeholder="Ex : KEYUSER2026" required />
+            </div>
+            <div class="field">
               <label for="param-options-presence">Choix combobox « Présent ce jour ? » (séparés par des virgules)</label>
               <input id="param-options-presence" type="text" required />
             </div>
@@ -559,7 +566,7 @@
             </div>
 
             <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
-            <h3>Bouton WhatsApp (paramétrable)</h3>
+            <h3>Bouton WhatsApp sur les événements</h3>
             <div class="checkbox-row">
               <input id="param-wa-actif" type="checkbox" checked />
               <label for="param-wa-actif">Afficher le bouton WhatsApp sur les événements</label>
@@ -580,7 +587,7 @@
       </div>
 
       <!-- FLOATING COMMAND DOCK -->
-      <nav id="floating-dock" class="floating-dock" aria-label="Navigation principale">
+      <nav id="floating-dock" class="floating-dock" aria-label="Navigation principale" style="display: none;">
         <button type="button" class="dock-btn active" data-tab="principal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
           <span>Principal</span>
@@ -616,23 +623,27 @@
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const DEFAULT_WA_TEMPLATE = "📅 *{titre}* ({groupe})\n🗓️ {date}\n📍 {lieu}\n{description}";
+    const DEFAULT_KEYUSER_CODE = "KEYUSER2026";
+    const STORAGE_KEYUSER_CODE_KEY = "groupe_keyuser_code_debloque";
+    const STORAGE_KEYUSER_NAME_KEY = "groupe_keyuser_nom";
+    const STORAGE_DEVICE_ID = "groupe_device_uuid";
 
     const appTitleEl = document.getElementById("app-title");
     const eventCountTextEl = document.getElementById("event-count-text");
     const statusEl = document.getElementById("status");
     const authContainerEl = document.getElementById("auth-container");
     const loginBoxEl = document.getElementById("login-box");
-    const signupBoxEl = document.getElementById("signup-box");
-    const pendingBoxEl = document.getElementById("pending-box");
     const appContentEl = document.getElementById("app-content");
     const userAvatarEl = document.getElementById("user-avatar");
     const userInfoEl = document.getElementById("user-info");
     const swipeZoneEl = document.getElementById("swipe-zone");
 
     let utilisateurCourant = null;
+    let keyuserDebloqueParCode = false;
     let roleUtilisateur = "read_only";
     let parametresApp = {
       nom_groupe: "Mon Groupe",
+      code_keyuser: DEFAULT_KEYUSER_CODE,
       options_presence: ["Oui", "Non", "Peut-être"],
       options_accueil: ["Oui", "Non", "Peut-être"],
       whatsapp_actif: true,
@@ -640,13 +651,31 @@
       whatsapp_modele: DEFAULT_WA_TEMPLATE
     };
 
-    document.getElementById("btn-show-signup").addEventListener("click", () => {
-      loginBoxEl.style.display = "none";
-      signupBoxEl.style.display = "block";
+    function obtenirOuCreerDeviceUuid() {
+      let id = localStorage.getItem(STORAGE_DEVICE_ID);
+      if (!id) {
+        id = (typeof crypto !== "undefined" && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : "00000000-0000-4000-8000-" + Math.random().toString(16).slice(2, 14).padEnd(12, "0");
+        localStorage.setItem(STORAGE_DEVICE_ID, id);
+      }
+      return id;
+    }
+
+    function lireRoleMembre(m) {
+      if (!m) return "read_only";
+      return m["rôle"] || m.role || "read_only";
+    }
+
+    document.getElementById("btn-open-admin-login").addEventListener("click", () => {
+      authContainerEl.style.display = "block";
+      appContentEl.style.display = "none";
+      statusEl.textContent = "Connexion Administrateur.";
     });
-    document.getElementById("btn-show-login").addEventListener("click", () => {
-      signupBoxEl.style.display = "none";
-      loginBoxEl.style.display = "block";
+    document.getElementById("btn-back-readonly").addEventListener("click", () => {
+      authContainerEl.style.display = "none";
+      appContentEl.style.display = "block";
+      statusEl.textContent = "Mode lecture seule.";
     });
 
     function appliquerNomGroupe(nom) {
@@ -656,24 +685,23 @@
       document.title = propre;
     }
 
-    function lireCacheWhatsApp() {
+    function lireCacheLocalConfig() {
       try {
-        const raw = localStorage.getItem("config_whatsapp_groupe");
-        if (!raw) return null;
-        return JSON.parse(raw);
+        const raw = localStorage.getItem("config_groupe_cache");
+        return raw ? JSON.parse(raw) : null;
       } catch (_) {
         return null;
       }
     }
 
-    function ecrireCacheWhatsApp(cfg) {
+    function ecrireCacheLocalConfig(cfg) {
       try {
-        localStorage.setItem("config_whatsapp_groupe", JSON.stringify(cfg));
+        localStorage.setItem("config_groupe_cache", JSON.stringify(cfg));
       } catch (_) {}
     }
 
     async function chargerParametres() {
-      const cacheWa = lireCacheWhatsApp();
+      const cacheLocal = lireCacheLocalConfig();
       const { data, error } = await supabaseClient
         .from("parametres_groupe")
         .select("*")
@@ -683,21 +711,24 @@
       if (!error && data) {
         parametresApp = {
           nom_groupe: data.nom_groupe || "Mon Groupe",
+          code_keyuser: (data.code_keyuser || (cacheLocal && cacheLocal.code_keyuser) || DEFAULT_KEYUSER_CODE).trim(),
           options_presence: Array.isArray(data.options_presence) && data.options_presence.length ? data.options_presence : ["Oui", "Non", "Peut-être"],
           options_accueil: Array.isArray(data.options_accueil) && data.options_accueil.length ? data.options_accueil : ["Oui", "Non", "Peut-être"],
-          whatsapp_actif: typeof data.whatsapp_actif === "boolean" ? data.whatsapp_actif : (cacheWa ? Boolean(cacheWa.whatsapp_actif) : true),
-          whatsapp_cible: data.whatsapp_cible ?? (cacheWa ? (cacheWa.whatsapp_cible || "") : ""),
-          whatsapp_modele: data.whatsapp_modele || (cacheWa && cacheWa.whatsapp_modele) || DEFAULT_WA_TEMPLATE
+          whatsapp_actif: typeof data.whatsapp_actif === "boolean" ? data.whatsapp_actif : (cacheLocal ? Boolean(cacheLocal.whatsapp_actif) : true),
+          whatsapp_cible: data.whatsapp_cible ?? (cacheLocal ? (cacheLocal.whatsapp_cible || "") : ""),
+          whatsapp_modele: data.whatsapp_modele || (cacheLocal && cacheLocal.whatsapp_modele) || DEFAULT_WA_TEMPLATE
         };
-      } else if (cacheWa) {
-        parametresApp.whatsapp_actif = Boolean(cacheWa.whatsapp_actif);
-        parametresApp.whatsapp_cible = cacheWa.whatsapp_cible || "";
-        parametresApp.whatsapp_modele = cacheWa.whatsapp_modele || DEFAULT_WA_TEMPLATE;
+      } else if (cacheLocal) {
+        parametresApp.code_keyuser = (cacheLocal.code_keyuser || DEFAULT_KEYUSER_CODE).trim();
+        parametresApp.whatsapp_actif = Boolean(cacheLocal.whatsapp_actif);
+        parametresApp.whatsapp_cible = cacheLocal.whatsapp_cible || "";
+        parametresApp.whatsapp_modele = cacheLocal.whatsapp_modele || DEFAULT_WA_TEMPLATE;
       }
 
       appliquerNomGroupe(parametresApp.nom_groupe);
 
       const inputNom = document.getElementById("param-nom-groupe");
+      const inputCodeKu = document.getElementById("param-code-keyuser");
       const inputPres = document.getElementById("param-options-presence");
       const inputAcc = document.getElementById("param-options-accueil");
       const inputWaActif = document.getElementById("param-wa-actif");
@@ -705,6 +736,7 @@
       const inputWaModele = document.getElementById("param-wa-modele");
 
       if (inputNom) inputNom.value = parametresApp.nom_groupe;
+      if (inputCodeKu) inputCodeKu.value = parametresApp.code_keyuser || DEFAULT_KEYUSER_CODE;
       if (inputPres) inputPres.value = parametresApp.options_presence.join(", ");
       if (inputAcc) inputAcc.value = parametresApp.options_accueil.join(", ");
       if (inputWaActif) inputWaActif.checked = Boolean(parametresApp.whatsapp_actif);
@@ -736,15 +768,40 @@
     }
 
     function appliquerDroitsOnglets(role) {
-      document.querySelector('.dock-btn[data-tab="keyuser"]').style.display =
-        (role === "sub_admin" || role === "admin") ? "flex" : "none";
+      const estAdmin = role === "admin";
+      const estKeyUser = role === "sub_admin" || estAdmin || keyuserDebloqueParCode;
+
+      document.querySelector('.dock-btn[data-tab="keyuser"]').style.display = estKeyUser ? "flex" : "none";
       document.querySelectorAll('.dock-btn.role-admin').forEach((btn) => {
-        btn.style.display = (role === "admin") ? "flex" : "none";
+        btn.style.display = estAdmin ? "flex" : "none";
       });
+
       const keyuserAdminTools = document.getElementById("keyuser-admin-tools");
-      if (keyuserAdminTools) {
-        keyuserAdminTools.style.display = (role === "admin") ? "block" : "none";
-      }
+      if (keyuserAdminTools) keyuserAdminTools.style.display = estAdmin ? "block" : "none";
+
+      const dock = document.getElementById("floating-dock");
+      if (dock) dock.style.display = estKeyUser ? "flex" : "none";
+
+      const btnLockKu = document.getElementById("btn-lock-keyuser");
+      if (btnLockKu) btnLockKu.style.display = (keyuserDebloqueParCode && !utilisateurCourant) ? "inline-block" : "none";
+
+      const btnLogoutSession = document.getElementById("btn-logout-session");
+      if (btnLogoutSession) btnLogoutSession.style.display = utilisateurCourant ? "inline-block" : "none";
+
+      const btnOpenAdmin = document.getElementById("btn-open-admin-login");
+      if (btnOpenAdmin) btnOpenAdmin.style.display = utilisateurCourant ? "none" : "inline-block";
+
+      const codeForm = document.getElementById("keyuser-code-form");
+      if (codeForm) codeForm.style.display = (!utilisateurCourant && !keyuserDebloqueParCode) ? "flex" : "none";
+
+      const cardPwd = document.getElementById("card-password-container");
+      if (cardPwd) cardPwd.style.display = utilisateurCourant ? "block" : "none";
+
+      const cardPush = document.getElementById("card-push-container");
+      if (cardPush) cardPush.style.display = utilisateurCourant ? "block" : "none";
+
+      const hintDragEv = document.getElementById("hint-drag-events");
+      if (hintDragEv) hintDragEv.style.display = estAdmin ? "block" : "none";
     }
 
     function ouvrirOnglet(nom) {
@@ -822,11 +879,12 @@
       }
     });
 
-    // --- DRAG & DROP SUR CONTENEUR (SOURIS + TACTILE) ---
+    // --- DRAG & DROP SUR CONTENEUR (ADMIN UNIQUEMENT) ---
     function activerDragAndDrop(containerEl, tableName, onReordered) {
       let draggedCard = null;
 
       containerEl.addEventListener("dragstart", (e) => {
+        if (roleUtilisateur !== "admin") return;
         const card = e.target.closest(".card[data-id]");
         if (!card) return;
         draggedCard = card;
@@ -865,6 +923,7 @@
 
       let touchCard = null;
       containerEl.addEventListener("touchstart", (e) => {
+        if (roleUtilisateur !== "admin") return;
         const handle = e.target.closest(".drag-handle");
         if (!handle) return;
         const card = handle.closest(".card[data-id]");
@@ -916,7 +975,7 @@
 
     async function rafraichirEtatPush() {
       const pushStatus = document.getElementById("push-status");
-      if (!pushStatus) return;
+      if (!pushStatus || !utilisateurCourant) return;
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
         pushStatus.textContent = "Notifications push non prises en charge sur ce navigateur.";
         return;
@@ -1035,8 +1094,8 @@
         const box = document.createElement("div");
         box.className = "admin-card-item";
         box.innerHTML = `
-          <div><strong>🔔 ${n.titre}</strong> <span class="badge">${n.cible_role || "tous"}</span></div>
-          <div class="status" style="margin:4px 0;">${n.message || ""}</div>
+          <div><strong>🔔 ${echapperHtml(n.titre)}</strong> <span class="badge">${echapperHtml(n.cible_role || "tous")}</span></div>
+          <div class="status" style="margin:4px 0;">${echapperHtml(n.message || "")}</div>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-notif-adm">Modifier</button>
             <button type="button" class="btn-danger btn-del-notif-adm">Supprimer</button>
@@ -1065,45 +1124,50 @@
         .order("created_at", { ascending: false })
         .limit(5);
 
+      const estAdmin = roleUtilisateur === "admin";
       zone.innerHTML = "";
       (data || []).forEach((n) => {
         const div = document.createElement("div");
         div.className = "notif-banner";
         div.innerHTML = `
           <div><strong>🔔 ${echapperHtml(n.titre)}</strong><br>${echapperHtml(n.message || "")}</div>
-          <div class="actions-row">
-            <button type="button" class="btn-secondary btn-edit-notif">Modifier</button>
-            <button type="button" class="btn-danger btn-del-notif">Supprimer</button>
-          </div>
-          <div class="notif-edit-box">
-            <div class="field">
-              <label>Titre</label>
-              <input type="text" class="edit-notif-titre" value="${echapperHtml(n.titre)}" />
+          ${estAdmin ? `
+            <div class="actions-row">
+              <button type="button" class="btn-secondary btn-edit-notif">Modifier</button>
+              <button type="button" class="btn-danger btn-del-notif">Supprimer</button>
             </div>
-            <div class="field">
-              <label>Message</label>
-              <textarea class="edit-notif-message" rows="2">${echapperHtml(n.message || "")}</textarea>
+            <div class="notif-edit-box">
+              <div class="field">
+                <label>Titre</label>
+                <input type="text" class="edit-notif-titre" value="${echapperHtml(n.titre)}" />
+              </div>
+              <div class="field">
+                <label>Message</label>
+                <textarea class="edit-notif-message" rows="2">${echapperHtml(n.message || "")}</textarea>
+              </div>
+              <div class="actions-row" style="margin-top:0;">
+                <button type="button" class="btn-secondary btn-save-notif-inline">Enregistrer</button>
+                <button type="button" class="btn-secondary btn-cancel-notif-inline">Annuler</button>
+              </div>
             </div>
-            <div class="actions-row" style="margin-top:0;">
-              <button type="button" class="btn-secondary btn-save-notif-inline">Enregistrer</button>
-              <button type="button" class="btn-secondary btn-cancel-notif-inline">Annuler</button>
-            </div>
-          </div>
+          ` : ""}
         `;
 
-        const editBox = div.querySelector(".notif-edit-box");
-        div.querySelector(".btn-edit-notif").addEventListener("click", () => {
-          editBox.classList.toggle("open");
-        });
-        div.querySelector(".btn-cancel-notif-inline").addEventListener("click", () => {
-          editBox.classList.remove("open");
-        });
-        div.querySelector(".btn-save-notif-inline").addEventListener("click", async () => {
-          const newTitle = div.querySelector(".edit-notif-titre").value;
-          const newMsg = div.querySelector(".edit-notif-message").value;
-          await enregistrerModificationNotification(n.id, newTitle, newMsg);
-        });
-        div.querySelector(".btn-del-notif").addEventListener("click", () => supprimerNotification(n));
+        if (estAdmin) {
+          const editBox = div.querySelector(".notif-edit-box");
+          div.querySelector(".btn-edit-notif").addEventListener("click", () => {
+            editBox.classList.toggle("open");
+          });
+          div.querySelector(".btn-cancel-notif-inline").addEventListener("click", () => {
+            editBox.classList.remove("open");
+          });
+          div.querySelector(".btn-save-notif-inline").addEventListener("click", async () => {
+            const newTitle = div.querySelector(".edit-notif-titre").value;
+            const newMsg = div.querySelector(".edit-notif-message").value;
+            await enregistrerModificationNotification(n.id, newTitle, newMsg);
+          });
+          div.querySelector(".btn-del-notif").addEventListener("click", () => supprimerNotification(n));
+        }
 
         zone.appendChild(div);
       });
@@ -1112,6 +1176,7 @@
     async function chargerEvenementsFuturs() {
       const listeEl = document.getElementById("liste-evenements");
       const maintenant = new Date().toISOString();
+      const estAdmin = roleUtilisateur === "admin";
 
       const { data, error } = await supabaseClient
         .from("evenements")
@@ -1149,11 +1214,11 @@
         const card = document.createElement("div");
         card.className = "card";
         card.dataset.id = ev.id;
-        card.draggable = true;
+        card.draggable = estAdmin;
         card.innerHTML = `
           <div class="card-header-drag">
             <span class="badge badge-ok">Validé</span>
-            <span class="drag-handle" title="Glisser pour déplacer">⠿</span>
+            ${estAdmin ? '<span class="drag-handle" title="Glisser pour déplacer">⠿</span>' : '<span></span>'}
           </div>
           <div class="event-body">
             <div class="date-stamp" aria-hidden="true">
@@ -1177,6 +1242,7 @@
 
     async function chargerSondages() {
       const conteneur = document.getElementById("liste-sondages");
+      const estAdmin = roleUtilisateur === "admin";
       const { data: sondages, error } = await supabaseClient
         .from("sondages")
         .select("id, question, choix_multiple, ordre_affichage, options_sondage(id, libelle), reponses_sondage(id, option_id, user_id)")
@@ -1193,17 +1259,19 @@
         ? '<div class="card"><p class="status">Aucun sondage actif.</p></div>'
         : "";
 
+      const votantId = utilisateurCourant ? utilisateurCourant.id : obtenirOuCreerDeviceUuid();
+
       (sondages || []).forEach((s) => {
         const estMultiple = Boolean(s.choix_multiple);
-        const mesVotes = (s.reponses_sondage || []).filter((r) => r.user_id === utilisateurCourant.id);
+        const mesVotes = (s.reponses_sondage || []).filter((r) => r.user_id === votantId);
         const card = document.createElement("div");
         card.className = "card";
         card.dataset.id = s.id;
-        card.draggable = true;
+        card.draggable = estAdmin;
         card.innerHTML = `
           <div class="card-header-drag">
             <span class="badge">${estMultiple ? "Choix multiple" : "Choix unique"}</span>
-            <span class="drag-handle" title="Glisser pour déplacer">⠿</span>
+            ${estAdmin ? '<span class="drag-handle" title="Glisser pour déplacer">⠿</span>' : '<span></span>'}
           </div>
           <h3>📊 ${echapperHtml(s.question)}</h3>
         `;
@@ -1223,15 +1291,15 @@
                 const { error: delErr } = await supabaseClient.from("reponses_sondage").delete().eq("id", voteExistant.id);
                 if (delErr) { alert("Erreur vote : " + delErr.message); return; }
               } else {
-                const { error: insErr } = await supabaseClient.from("reponses_sondage").insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
+                const { error: insErr } = await supabaseClient.from("reponses_sondage").insert({ sondage_id: s.id, option_id: opt.id, user_id: votantId });
                 if (insErr) { alert("Erreur vote : " + insErr.message); return; }
               }
             } else {
-              const { error: delAllErr } = await supabaseClient.from("reponses_sondage").delete().eq("sondage_id", s.id).eq("user_id", utilisateurCourant.id);
+              const { error: delAllErr } = await supabaseClient.from("reponses_sondage").delete().eq("sondage_id", s.id).eq("user_id", votantId);
               if (delAllErr) { alert("Erreur vote : " + delAllErr.message); return; }
 
               if (!voteExistant) {
-                const { error: insOneErr } = await supabaseClient.from("reponses_sondage").insert({ sondage_id: s.id, option_id: opt.id, user_id: utilisateurCourant.id });
+                const { error: insOneErr } = await supabaseClient.from("reponses_sondage").insert({ sondage_id: s.id, option_id: opt.id, user_id: votantId });
                 if (insOneErr) { alert("Erreur vote : " + insOneErr.message); return; }
               }
             }
@@ -1291,6 +1359,10 @@
         .join("");
     }
 
+    function getIdActeurKeyUser() {
+      return utilisateurCourant ? utilisateurCourant.id : obtenirOuCreerDeviceUuid();
+    }
+
     // --- GÉNÉRATION AUTOMATIQUE DES SAMEDIS APRÈS-MIDI SUR 2 MOIS ---
     function formaterDateLocaleAAAA_MM_JJ(dateObj) {
       const y = dateObj.getFullYear();
@@ -1339,6 +1411,7 @@
       const datesExistantes = new Set((existants || []).map((j) => j.date_jour));
       const ignores = silencieux ? getSamedisIgnores() : new Set();
       const nouveauxSamedis = [];
+      const auteurId = utilisateurCourant ? utilisateurCourant.id : null;
 
       const curseur = new Date(debut);
       while (curseur <= fin) {
@@ -1348,7 +1421,7 @@
             nouveauxSamedis.push({
               date_jour: dateStr,
               libelle: "Samedi après-midi",
-              cree_par: utilisateurCourant.id
+              cree_par: auteurId
             });
           }
         }
@@ -1424,9 +1497,11 @@
       }
     }
 
-    // --- CHARGEMENT PAGE KEYUSER (sub_admin et admin) ---
+    // --- CHARGEMENT PAGE KEYUSER ---
     async function chargerPageKeyUser() {
       const conteneur = document.getElementById("keyuser-jours-liste");
+      const acteurId = getIdActeurKeyUser();
+
       const { data: jours } = await supabaseClient
         .from("jours_disponibilite")
         .select("id, date_jour, libelle, decidee")
@@ -1435,7 +1510,7 @@
       const { data: mesDispos } = await supabaseClient
         .from("disponibilites_sub_admin")
         .select("jour_id, presence, accueil_foyer")
-        .eq("user_id", utilisateurCourant.id);
+        .eq("user_id", acteurId);
 
       const defPres = parametresApp.options_presence[0] || "Oui";
       const defAcc = parametresApp.options_accueil[0] || "Oui";
@@ -1483,7 +1558,7 @@
 
         const sauvegarderDispo = async () => {
           const { error } = await supabaseClient.from("disponibilites_sub_admin").upsert(
-            { jour_id: j.id, user_id: utilisateurCourant.id, presence: selP.value, accueil_foyer: selA.value, updated_at: new Date().toISOString() },
+            { jour_id: j.id, user_id: acteurId, presence: selP.value, accueil_foyer: selA.value, updated_at: new Date().toISOString() },
             { onConflict: "jour_id,user_id" }
           );
           msg.textContent = error ? "Erreur : " + error.message : "Enregistré ✓";
@@ -1498,7 +1573,7 @@
       });
     }
 
-    // --- CHARGEMENT ONGLET « À DÉCIDER » (PRIORITÉ AU FOYER D'ACCUEIL) ---
+    // --- CHARGEMENT ONGLET « À DÉCIDER » ---
     async function chargerPageADecider(afficherArchives = false) {
       const conteneur = document.getElementById("adecider-liste");
       let requete = supabaseClient
@@ -1513,7 +1588,7 @@
       const { data: jours, error: jErr } = await requete;
       const { data: membres } = await supabaseClient
         .from("membres_groupe")
-        .select("user_id, nom_affichage, email, famille, role");
+        .select("*");
 
       if (jErr) {
         conteneur.innerHTML = `<div class="card"><p class="status">Erreur : ${jErr.message}</p></div>`;
@@ -1525,6 +1600,8 @@
         const foyerLabel = m.famille ? `${m.famille} (${m.nom_affichage || m.email || m.user_id})` : (m.nom_affichage || m.email || m.user_id);
         profilsParUserId[m.user_id] = foyerLabel;
       });
+      const nomKeyUserCode = (localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser (code)").trim();
+      profilsParUserId[obtenirOuCreerDeviceUuid()] = nomKeyUserCode;
 
       const joursAvecReponses = (jours || []).filter((j) => (j.disponibilites_sub_admin || []).length > 0);
 
@@ -1559,21 +1636,21 @@
 
         const lignesHtml = reponses.map((r) => {
           const nom = profilsParUserId[r.user_id] || r.user_id;
-          return `<div class="rep-line">🏠 Accueil foyer : <strong>${r.accueil_foyer}</strong> — <strong>${nom}</strong> (Présent : ${r.presence})</div>`;
+          return `<div class="rep-line">🏠 Accueil foyer : <strong>${echapperHtml(r.accueil_foyer)}</strong> — <strong>${echapperHtml(nom)}</strong> (Présent : ${echapperHtml(r.presence)})</div>`;
         }).join("");
 
         const optionsAccueilsOui = accueilsOui.length
-          ? accueilsOui.map((r) => `<option value="${r.user_id}">${profilsParUserId[r.user_id] || r.user_id}</option>`).join("")
+          ? accueilsOui.map((r) => `<option value="${r.user_id}">${echapperHtml(profilsParUserId[r.user_id] || r.user_id)}</option>`).join("")
           : '<option value="">Aucun foyer "Oui" pour l\'accueil</option>';
 
         const optionsPresentsOui = [
           '<option value="">(Optionnel) Aucun membre précis</option>',
-          ...presentsOui.map((r) => `<option value="${r.user_id}">${profilsParUserId[r.user_id] || r.user_id}</option>`)
+          ...presentsOui.map((r) => `<option value="${r.user_id}">${echapperHtml(profilsParUserId[r.user_id] || r.user_id)}</option>`)
         ].join("");
 
         card.innerHTML = `
           <span class="badge ${j.decidee ? "badge-ok" : "badge-warn"}">${j.decidee ? "Déjà décidé" : accueilsOui.length + " foyer(s) Oui"}</span>
-          <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
+          <h3>📅 ${dateFr} ${j.libelle ? "(" + echapperHtml(j.libelle) + ")" : ""}</h3>
           <div style="margin-bottom: 10px;">${lignesHtml}</div>
 
           <div class="field">
@@ -1582,7 +1659,7 @@
           </div>
           <div class="field">
             <label>Titre de l'événement à valider</label>
-            <input type="text" class="decider-titre" value="${(j.libelle || "Samedi après-midi") + " - " + j.date_jour}" />
+            <input type="text" class="decider-titre" value="${echapperHtml((j.libelle || "Samedi après-midi") + " - " + j.date_jour)}" />
           </div>
           <div class="field">
             <label>Présent noté (optionnel)</label>
@@ -1620,7 +1697,7 @@
             valide_par_admin: true,
             keyuser_retenu_id: presentId,
             accueil_foyer_id: accueilId,
-            cree_par: utilisateurCourant.id
+            cree_par: utilisateurCourant ? utilisateurCourant.id : null
           });
 
           if (error) {
@@ -1641,6 +1718,18 @@
       });
     }
 
+    // --- MISE À JOUR COMPATIBLE COLONNE "rôle" / "role" ---
+    async function mettreAJourRoleMembre(idMembre, nouveauRole, statutValide = true) {
+      const payloadAccent = statutValide ? { "rôle": nouveauRole, statut: "valide" } : { "rôle": nouveauRole };
+      let { error } = await supabaseClient.from("membres_groupe").update(payloadAccent).eq("id", idMembre);
+      if (error && /column|rôle/i.test(error.message)) {
+        const payloadSansAccent = statutValide ? { role: nouveauRole, statut: "valide" } : { role: nouveauRole };
+        const res = await supabaseClient.from("membres_groupe").update(payloadSansAccent).eq("id", idMembre);
+        error = res.error;
+      }
+      return error;
+    }
+
     // --- GESTION DES RÔLES ET ACCÈS UTILISATEURS (ONGLET PARAMÈTRE) ---
     function formaterDerniereConnexion(isoDate) {
       if (!isoDate) return "Jamais connecté";
@@ -1656,7 +1745,7 @@
 
       const { data: membres, error } = await supabaseClient
         .from("membres_groupe")
-        .select("id, user_id, nom_affichage, email, famille, role, statut, derniere_connexion")
+        .select("*")
         .order("nom_affichage", { ascending: true });
 
       if (error) {
@@ -1664,39 +1753,37 @@
         return;
       }
 
-      statusElUsers.textContent = `${(membres || []).length} utilisateur(s)`;
+      statusElUsers.textContent = `${(membres || []).length} compte(s) enregistré(s)`;
       listeEl.innerHTML = "";
 
       (membres || []).forEach((m) => {
         const row = document.createElement("div");
         row.className = "row-item";
         const derniereCo = formaterDerniereConnexion(m.derniere_connexion);
-        const isSelf = m.user_id === utilisateurCourant.id;
+        const isSelf = utilisateurCourant && m.user_id === utilisateurCourant.id;
+        const roleActuel = lireRoleMembre(m);
 
         row.innerHTML = `
           <div>
-            <strong>${m.nom_affichage || "Membre"}</strong>
+            <strong>${echapperHtml(m.nom_affichage || "Membre")}</strong>
             <span class="badge ${m.statut === "valide" ? "badge-ok" : "badge-warn"}">${m.statut === "valide" ? "Actif" : "En attente"}</span>
             <div class="user-meta">
-              ✉️ ${m.email || "E-mail non renseigné"}<br>
+              ✉️ ${echapperHtml(m.email || "E-mail non renseigné")}<br>
               🕒 Dernière connexion : <strong>${derniereCo}</strong>
             </div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <select class="sel-param-role" aria-label="Rôle de ${m.nom_affichage || m.email}">
-              <option value="read_only" ${m.role === "read_only" ? "selected" : ""}>Lecture seule</option>
-              <option value="sub_admin" ${m.role === "sub_admin" ? "selected" : ""}>KeyUser</option>
-              <option value="admin" ${m.role === "admin" ? "selected" : ""}>Admin</option>
+            <select class="sel-param-role" aria-label="Rôle de ${echapperHtml(m.nom_affichage || m.email)}">
+              <option value="read_only" ${roleActuel === "read_only" ? "selected" : ""}>Lecture seule</option>
+              <option value="sub_admin" ${roleActuel === "sub_admin" ? "selected" : ""}>KeyUser</option>
+              <option value="admin" ${roleActuel === "admin" ? "selected" : ""}>Admin</option>
             </select>
             <button type="button" class="btn-danger btn-suppr-acces" ${isSelf ? "disabled title='Vous ne pouvez pas supprimer votre propre accès'" : ""}>Supprimer l'accès</button>
           </div>
         `;
 
         row.querySelector(".sel-param-role").addEventListener("change", async (e) => {
-          const { error: updErr } = await supabaseClient
-            .from("membres_groupe")
-            .update({ role: e.target.value, statut: "valide" })
-            .eq("id", m.id);
+          const updErr = await mettreAJourRoleMembre(m.id, e.target.value, true);
           if (updErr) {
             alert("Erreur modification rôle : " + updErr.message);
             return;
@@ -1752,8 +1839,8 @@
 
         card.innerHTML = `
           <span class="badge">${labelType}</span>
-          <h3>${n.titre}</h3>
-          <p style="margin:6px 0 10px;font-size:0.9rem;white-space:pre-line;">${n.contenu || ""}</p>
+          <h3>${echapperHtml(n.titre)}</h3>
+          <p style="margin:6px 0 10px;font-size:0.9rem;white-space:pre-line;">${echapperHtml(n.contenu || "")}</p>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-note">Modifier</button>
             ${n.type_note === "brouillon_notif" ? '<button type="button" class="btn-secondary btn-send-brouillon-notif">Publier en notification</button>' : ""}
@@ -1782,7 +1869,7 @@
               titre: n.titre,
               message: n.contenu || n.titre,
               cible_role: "tous",
-              cree_par: utilisateurCourant.id
+              cree_par: utilisateurCourant ? utilisateurCourant.id : null
             });
             if (pubErr) { alert("Erreur publication : " + pubErr.message); return; }
             await chargerNotifications();
@@ -1808,7 +1895,7 @@
         titre: document.getElementById("note-titre").value.trim(),
         type_note: document.getElementById("note-type").value,
         contenu: document.getElementById("note-contenu").value.trim(),
-        cree_par: utilisateurCourant.id
+        cree_par: utilisateurCourant ? utilisateurCourant.id : null
       });
       if (error) { alert("Erreur enregistrement note : " + error.message); return; }
       e.target.reset();
@@ -1821,32 +1908,33 @@
       const statusM = document.getElementById("admin-membres-status");
       const { data: membres } = await supabaseClient
         .from("membres_groupe")
-        .select("id, nom_affichage, email, famille, role, statut")
+        .select("*")
         .order("statut", { ascending: true });
 
-      statusM.textContent = `${(membres || []).length} membre(s) enregistré(s)`;
+      statusM.textContent = `${(membres || []).length} compte(s) enregistré(s)`;
       listeM.innerHTML = "";
 
       (membres || []).forEach((m) => {
         const row = document.createElement("div");
         row.className = "row-item";
+        const roleActuel = lireRoleMembre(m);
         row.innerHTML = `
           <div>
-            <strong>${m.nom_affichage || m.email || "Membre"}</strong>
-            <div class="status" style="margin:0;">${m.famille || ""} — <em>${m.statut === "en_attente" ? "⏳ En attente" : "✅ Validé"}</em></div>
+            <strong>${echapperHtml(m.nom_affichage || m.email || "Membre")}</strong>
+            <div class="status" style="margin:0;">${echapperHtml(m.famille || "")} — <em>${m.statut === "en_attente" ? "⏳ En attente" : "✅ Validé"}</em></div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <select class="sel-role">
-              <option value="read_only" ${m.role === "read_only" ? "selected" : ""}>Lecture seule</option>
-              <option value="sub_admin" ${m.role === "sub_admin" ? "selected" : ""}>KeyUser</option>
-              <option value="admin" ${m.role === "admin" ? "selected" : ""}>Admin</option>
+              <option value="read_only" ${roleActuel === "read_only" ? "selected" : ""}>Lecture seule</option>
+              <option value="sub_admin" ${roleActuel === "sub_admin" ? "selected" : ""}>KeyUser</option>
+              <option value="admin" ${roleActuel === "admin" ? "selected" : ""}>Admin</option>
             </select>
             ${m.statut === "en_attente" ? '<button type="button" class="btn-secondary btn-valider">Valider</button>' : ""}
           </div>
         `;
 
         row.querySelector(".sel-role").addEventListener("change", async (e) => {
-          const { error } = await supabaseClient.from("membres_groupe").update({ role: e.target.value, statut: "valide" }).eq("id", m.id);
+          const error = await mettreAJourRoleMembre(m.id, e.target.value, true);
           if (error) { alert("Erreur mise à jour rôle : " + error.message); return; }
           await chargerPageAdmin();
           await chargerGestionUtilisateursParametres();
@@ -1876,8 +1964,8 @@
         box.className = "admin-card-item";
         const dateFr = new Date(ev.date_debut).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
         box.innerHTML = `
-          <div><strong>${ev.titre}</strong> (${ev.valide_par_admin ? "✅ Validé" : "⏳ Masqué"})</div>
-          <div class="status" style="margin:2px 0;">📅 ${dateFr}${ev.lieu ? " — 📍 " + ev.lieu : ""}</div>
+          <div><strong>${echapperHtml(ev.titre)}</strong> (${ev.valide_par_admin ? "✅ Validé" : "⏳ Masqué"})</div>
+          <div class="status" style="margin:2px 0;">📅 ${echapperHtml(dateFr)}${ev.lieu ? " — 📍 " + echapperHtml(ev.lieu) : ""}</div>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-toggle-ev">${ev.valide_par_admin ? "Masquer" : "Valider"}</button>
             <button type="button" class="btn-secondary btn-edit-ev">Modifier</button>
@@ -1935,8 +2023,8 @@
         const box = document.createElement("div");
         box.className = "admin-card-item";
         box.innerHTML = `
-          <div>📅 <strong>${j.date_jour}</strong> ${j.libelle ? "— " + j.libelle : ""}</div>
-          <div class="status" style="margin:2px 0;">${premierChoixAcc} (Accueil foyer) : ${accueils} | ${premierChoixPres} (Présents) : ${presents}</div>
+          <div>📅 <strong>${j.date_jour}</strong> ${j.libelle ? "— " + echapperHtml(j.libelle) : ""}</div>
+          <div class="status" style="margin:2px 0;">${echapperHtml(premierChoixAcc)} (Accueil foyer) : ${accueils} | ${echapperHtml(premierChoixPres)} (Présents) : ${presents}</div>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-jour">Modifier</button>
             <button type="button" class="btn-danger btn-del-jour">Supprimer</button>
@@ -1960,7 +2048,7 @@
         const box = document.createElement("div");
         box.className = "admin-card-item";
         box.innerHTML = `
-          <div><strong>${s.question}</strong></div>
+          <div><strong>${echapperHtml(s.question)}</strong></div>
           <div class="status" style="margin:2px 0;">${s.choix_multiple ? "Choix multiple" : "Choix unique"}</div>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-sondage">Modifier</button>
@@ -1998,6 +2086,7 @@
       e.preventDefault();
       const saveMsg = document.getElementById("param-save-status");
       const nomGroupe = document.getElementById("param-nom-groupe").value.trim() || "Mon Groupe";
+      const codeKeyuser = document.getElementById("param-code-keyuser").value.trim() || DEFAULT_KEYUSER_CODE;
       const optsPresence = document.getElementById("param-options-presence").value.split(",").map((x) => x.trim()).filter(Boolean);
       const optsAccueil = document.getElementById("param-options-accueil").value.split(",").map((x) => x.trim()).filter(Boolean);
       const waActif = document.getElementById("param-wa-actif").checked;
@@ -2009,10 +2098,16 @@
         return;
       }
 
-      ecrireCacheWhatsApp({ whatsapp_actif: waActif, whatsapp_cible: waCible, whatsapp_modele: waModele });
+      ecrireCacheLocalConfig({
+        code_keyuser: codeKeyuser,
+        whatsapp_actif: waActif,
+        whatsapp_cible: waCible,
+        whatsapp_modele: waModele
+      });
 
       const payloadComplet = {
         nom_groupe: nomGroupe,
+        code_keyuser: codeKeyuser,
         options_presence: optsPresence,
         options_accueil: optsAccueil,
         whatsapp_actif: waActif,
@@ -2026,8 +2121,7 @@
         .update(payloadComplet)
         .eq("id", 1);
 
-      // Repli si les colonnes whatsapp_* ne sont pas encore créées dans parametres_groupe
-      if (error && /column|whatsapp_/i.test(error.message)) {
+      if (error && /column|whatsapp_|code_keyuser/i.test(error.message)) {
         const resFallback = await supabaseClient
           .from("parametres_groupe")
           .update({
@@ -2044,6 +2138,7 @@
 
       parametresApp = {
         nom_groupe: nomGroupe,
+        code_keyuser: codeKeyuser,
         options_presence: optsPresence,
         options_accueil: optsAccueil,
         whatsapp_actif: waActif,
@@ -2067,7 +2162,7 @@
         lieu: document.getElementById("ev-lieu").value.trim(),
         description: document.getElementById("ev-desc").value.trim(),
         valide_par_admin: document.getElementById("ev-valide").checked,
-        cree_par: utilisateurCourant.id
+        cree_par: utilisateurCourant ? utilisateurCourant.id : null
       });
       if (error) { alert("Erreur création événement : " + error.message); return; }
       e.target.reset();
@@ -2081,7 +2176,7 @@
       const { error } = await supabaseClient.from("jours_disponibilite").insert({
         date_jour: document.getElementById("jour-date").value,
         libelle: document.getElementById("jour-libelle").value.trim() || "Samedi après-midi",
-        cree_par: utilisateurCourant.id
+        cree_par: utilisateurCourant ? utilisateurCourant.id : null
       });
       if (error) { alert("Erreur création jour : " + error.message); return; }
       e.target.reset();
@@ -2099,7 +2194,7 @@
 
       const { data: sondage, error } = await supabaseClient
         .from("sondages")
-        .insert({ question, choix_multiple: choixMultiple, cree_par: utilisateurCourant.id })
+        .insert({ question, choix_multiple: choixMultiple, cree_par: utilisateurCourant ? utilisateurCourant.id : null })
         .select("id")
         .single();
 
@@ -2123,7 +2218,7 @@
         titre: document.getElementById("notif-titre").value.trim(),
         message: document.getElementById("notif-message").value.trim(),
         cible_role: document.getElementById("notif-cible").value,
-        cree_par: utilisateurCourant.id
+        cree_par: utilisateurCourant ? utilisateurCourant.id : null
       });
       if (error) { alert("Erreur envoi notification : " + error.message); return; }
       e.target.reset();
@@ -2139,87 +2234,125 @@
       return propre.slice(0, 2).toUpperCase();
     }
 
+    function codeKeyUserValide(saisie) {
+      const attendu = (parametresApp.code_keyuser || DEFAULT_KEYUSER_CODE).trim();
+      return String(saisie || "").trim() === attendu;
+    }
+
+    async function activerDeblocageKeyUser(prenom = "") {
+      keyuserDebloqueParCode = true;
+      if (prenom) {
+        localStorage.setItem(STORAGE_KEYUSER_NAME_KEY, prenom);
+      }
+      const nomAffiche = (prenom || localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
+      userInfoEl.textContent = `${nomAffiche} (KeyUser débloqué)`;
+      userAvatarEl.textContent = calculerInitiales(nomAffiche);
+      document.getElementById("keyuser-code-feedback").textContent = "Accès KeyUser débloqué ✓ Onglet KeyUser disponible en bas.";
+
+      appliquerDroitsOnglets("sub_admin");
+      await genererSamedisDeuxMois(true);
+      await chargerPageKeyUser();
+      ouvrirOnglet("keyuser");
+    }
+
+    document.getElementById("keyuser-code-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const codeSaisi = document.getElementById("keyuser-code-input").value.trim();
+      const prenomSaisi = document.getElementById("keyuser-name-input").value.trim();
+      const feedbackEl = document.getElementById("keyuser-code-feedback");
+
+      if (!codeKeyUserValide(codeSaisi)) {
+        feedbackEl.textContent = "Code KeyUser incorrect.";
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEYUSER_CODE_KEY, codeSaisi);
+      document.getElementById("keyuser-code-input").value = "";
+      await activerDeblocageKeyUser(prenomSaisi);
+    });
+
+    document.getElementById("btn-lock-keyuser").addEventListener("click", async () => {
+      keyuserDebloqueParCode = false;
+      localStorage.removeItem(STORAGE_KEYUSER_CODE_KEY);
+      document.getElementById("keyuser-code-feedback").textContent = "Accès lecture seule actif pour tous. Saisissez le code KeyUser pour débloquer l'onglet KeyUser.";
+      await initialiserSession(null);
+    });
+
     // --- GESTION DE SESSION ---
     async function initialiserSession(session) {
       await chargerParametres();
-
-      if (!session || !session.user) {
-        authContainerEl.style.display = "block";
-        pendingBoxEl.style.display = "none";
-        appContentEl.style.display = "none";
-        statusEl.textContent = "Connectez-vous ou créez votre compte.";
-        return;
-      }
-
-      utilisateurCourant = session.user;
       authContainerEl.style.display = "none";
+      appContentEl.style.display = "block";
 
-      await supabaseClient
-        .from("membres_groupe")
-        .update({ derniere_connexion: new Date().toISOString() })
-        .eq("user_id", session.user.id);
+      if (session && session.user) {
+        utilisateurCourant = session.user;
+        keyuserDebloqueParCode = false;
 
-      let { data: membre, error } = await supabaseClient
-        .from("membres_groupe")
-        .select("nom_affichage, famille, role, statut")
-        .eq("user_id", session.user.id)
-        .maybeSingle();
-
-      // Repli automatique si le trigger SQL n'a pas encore créé la ligne
-      if (!error && !membre) {
-        const meta = session.user.user_metadata || {};
-        const { data: nouveauMembre, error: insErr } = await supabaseClient
+        await supabaseClient
           .from("membres_groupe")
-          .upsert(
-            {
-              user_id: session.user.id,
-              email: session.user.email,
-              nom_affichage: meta.nom_affichage || session.user.email.split("@")[0],
-              famille: meta.famille || null,
-              role: "read_only",
-              statut: "valide"
-            },
-            { onConflict: "user_id" }
-          )
-          .select("nom_affichage, famille, role, statut")
+          .update({ derniere_connexion: new Date().toISOString() })
+          .eq("user_id", session.user.id);
+
+        const { data: membre } = await supabaseClient
+          .from("membres_groupe")
+          .select("*")
+          .eq("user_id", session.user.id)
           .maybeSingle();
 
-        if (!insErr && nouveauMembre) {
-          membre = nouveauMembre;
-        }
-      }
+        roleUtilisateur = lireRoleMembre(membre);
+        const labelNom = (membre && membre.nom_affichage) || session.user.email;
+        userInfoEl.textContent = `${labelNom} (${roleUtilisateur})`;
+        userAvatarEl.textContent = calculerInitiales(labelNom);
+        document.getElementById("keyuser-code-feedback").textContent = `Connecté en tant que ${roleUtilisateur}.`;
 
-      if (error || !membre || membre.statut !== "valide") {
-        pendingBoxEl.style.display = "block";
-        appContentEl.style.display = "none";
-        statusEl.textContent = error ? "Erreur profil : " + error.message : "Compte en attente de validation par l'administrateur.";
+        appliquerDroitsOnglets(roleUtilisateur);
+        ouvrirOnglet("principal");
+
+        await chargerNotifications();
+        await chargerEvenementsFuturs();
+        await chargerSondages();
+        await rafraichirEtatPush();
+
+        if (roleUtilisateur === "sub_admin" || roleUtilisateur === "admin") {
+          await genererSamedisDeuxMois(true);
+          await chargerPageKeyUser();
+        }
+        if (roleUtilisateur === "admin") {
+          await chargerPageAdmin();
+          await chargerPageADecider();
+          await chargerNotesAdmin();
+          await chargerGestionUtilisateursParametres();
+        }
         return;
       }
 
-      pendingBoxEl.style.display = "none";
-      appContentEl.style.display = "block";
-      roleUtilisateur = membre.role || "read_only";
-      const labelNom = membre.nom_affichage || session.user.email;
-      userInfoEl.textContent = `${labelNom} (${roleUtilisateur})`;
-      userAvatarEl.textContent = calculerInitiales(labelNom);
+      // Accès lecture seule par défaut pour tous
+      utilisateurCourant = null;
+      roleUtilisateur = "read_only";
+      const codeMemorise = localStorage.getItem(STORAGE_KEYUSER_CODE_KEY);
+      keyuserDebloqueParCode = Boolean(codeMemorise && codeKeyUserValide(codeMemorise));
 
-      appliquerDroitsOnglets(roleUtilisateur);
+      const nomKeyUser = (localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
+      if (keyuserDebloqueParCode) {
+        userInfoEl.textContent = `${nomKeyUser} (KeyUser débloqué)`;
+        userAvatarEl.textContent = calculerInitiales(nomKeyUser);
+        document.getElementById("keyuser-code-feedback").textContent = "Accès KeyUser débloqué sur cet appareil ✓";
+      } else {
+        userInfoEl.textContent = "Lecture seule";
+        userAvatarEl.textContent = "MG";
+        document.getElementById("keyuser-code-feedback").textContent = "Accès lecture seule actif pour tous. Saisissez le code KeyUser pour débloquer l'onglet KeyUser.";
+      }
+
+      appliquerDroitsOnglets("read_only");
       ouvrirOnglet("principal");
 
       await chargerNotifications();
       await chargerEvenementsFuturs();
       await chargerSondages();
-      await rafraichirEtatPush();
 
-      if (roleUtilisateur === "sub_admin" || roleUtilisateur === "admin") {
+      if (keyuserDebloqueParCode) {
         await genererSamedisDeuxMois(true);
         await chargerPageKeyUser();
-      }
-      if (roleUtilisateur === "admin") {
-        await chargerPageAdmin();
-        await chargerPageADecider();
-        await chargerNotesAdmin();
-        await chargerGestionUtilisateursParametres();
       }
     }
 
@@ -2234,45 +2367,10 @@
       await initialiserSession(data.session);
     });
 
-    signupBoxEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const nom = document.getElementById("signup-nom").value.trim();
-      const famille = document.getElementById("signup-famille").value.trim();
-      const email = document.getElementById("signup-email").value.trim();
-      const password = document.getElementById("signup-password").value;
-
-      statusEl.textContent = "Création du compte en cours...";
-      const { data, error } = await supabaseClient.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            nom_affichage: nom,
-            famille: famille || null
-          }
-        }
-      });
-
-      if (error || !data.user) {
-        statusEl.textContent = "Erreur inscription : " + (error ? error.message : "Compte non créé");
-        return;
-      }
-
-      if (data.session) {
-        await initialiserSession(data.session);
-      } else {
-        statusEl.textContent = "Compte créé ✓ Vérifiez votre boîte e-mail si une confirmation est requise, puis connectez-vous.";
-        signupBoxEl.style.display = "none";
-        loginBoxEl.style.display = "block";
-      }
-    });
-
-    const deconnecter = async () => {
+    document.getElementById("btn-logout-session").addEventListener("click", async () => {
       await supabaseClient.auth.signOut();
       await initialiserSession(null);
-    };
-    document.getElementById("btn-logout").addEventListener("click", deconnecter);
-    document.getElementById("btn-logout-pending").addEventListener("click", deconnecter);
+    });
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
