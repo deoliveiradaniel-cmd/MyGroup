@@ -49,49 +49,40 @@
     }
     .count-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
 
-    /* Barre supérieure discrète */
+    /* Barre supérieure : statut + déblocage rapide KeyUser */
     .top-access-bar {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       margin-bottom: 12px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .top-access-row {
       display: flex; justify-content: space-between; align-items: center;
-      gap: 8px;
+      gap: 8px; flex-wrap: wrap;
     }
     .user-chip { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .avatar-circle {
-      width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
+      width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0;
       background: var(--accent-soft); color: var(--accent);
       display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 0.74rem;
+      font-weight: 700; font-size: 0.76rem;
     }
-    .user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.86rem; }
-    .top-right-actions {
-      display: flex; gap: 6px; align-items: center; flex-shrink: 0;
-    }
+    .user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.88rem; }
 
-    .keyuser-popover {
-      display: none;
-      margin-top: 9px;
-      padding-top: 9px;
-      border-top: 1px solid #f1f5f9;
-    }
-    .keyuser-popover.open { display: block; }
     .keyuser-unlock-form {
       display: flex; align-items: center; gap: 6px;
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9;
       flex-wrap: wrap;
     }
     .keyuser-unlock-form input {
-      flex: 1 1 130px; min-width: 110px;
+      flex: 1 1 140px; min-width: 120px;
       padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 9px;
       font-size: 0.86rem; background: var(--surface-muted); color: var(--ink);
     }
     .keyuser-feedback {
-      font-size: 0.78rem; color: var(--muted); margin-top: 6px;
+      font-size: 0.78rem; color: var(--muted); margin-top: 5px;
     }
 
     .card, .auth-form {
@@ -116,15 +107,8 @@
       background: var(--accent); color: #ffffff; font-weight: 600; font-size: 0.94rem; cursor: pointer;
     }
     .btn-secondary {
-      padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 9px;
-      background: var(--surface-muted); color: var(--ink); font-weight: 600; font-size: 0.8rem; cursor: pointer;
-    }
-    .btn-ghost-key {
-      padding: 6px 9px; border: 1px solid var(--border); border-radius: 9px;
-      background: transparent; color: var(--muted); font-weight: 600; font-size: 0.78rem; cursor: pointer;
-    }
-    .btn-ghost-key:hover, .btn-ghost-key.active {
-      background: var(--accent-soft); color: var(--accent); border-color: #bae6fd;
+      padding: 6px 11px; border: 1px solid #cbd5e1; border-radius: 9px;
+      background: var(--surface-muted); color: var(--ink); font-weight: 600; font-size: 0.82rem; cursor: pointer;
     }
     .btn-danger {
       padding: 6px 11px; border: 1px solid #fecaca; border-radius: 9px;
@@ -171,6 +155,7 @@
       background: #94a3b8;
       border: 2px solid var(--bg);
     }
+    .timeline-node.node-alert::before { background: #f59e0b; }
     .timeline-node.node-event::before { background: #10b981; }
 
     /* Carte événement typographique */
@@ -235,6 +220,11 @@
     .actions-row {
       display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
     }
+    .notif-edit-box {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid #fde68a;
+      display: none;
+    }
+    .notif-edit-box.open { display: block; }
     .vote-option {
       display: flex; justify-content: space-between; align-items: center;
       padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px;
@@ -242,6 +232,10 @@
     }
     .vote-option.selected { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .notif-banner {
+      background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b;
+      padding: 11px 13px; border-radius: 14px; margin-bottom: 10px; font-size: 0.88rem;
+    }
     .rep-line {
       font-size: 0.86rem; padding: 6px 8px; border-radius: 8px;
       background: var(--surface-muted); border: 1px solid var(--border); margin-bottom: 6px;
@@ -326,28 +320,38 @@
             <span id="user-avatar" class="avatar-circle">MG</span>
             <span id="user-info" class="user-label">Lecture seule</span>
           </div>
-          <div class="top-right-actions">
-            <button type="button" id="btn-toggle-keyuser-box" class="btn-ghost-key" aria-expanded="false" aria-controls="keyuser-popover">🔑 Code KeyUser</button>
-            <button type="button" id="btn-lock-keyuser" class="btn-secondary" style="display:none;">Verrouiller</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="btn-lock-keyuser" class="btn-secondary" style="display:none;">Verrouiller KeyUser</button>
             <button type="button" id="btn-open-admin-login" class="btn-secondary">Admin</button>
             <button type="button" id="btn-logout-session" class="btn-secondary" style="display:none;">Déconnexion</button>
           </div>
         </div>
 
-        <div id="keyuser-popover" class="keyuser-popover">
-          <form id="keyuser-code-form" class="keyuser-unlock-form">
-            <input id="keyuser-code-input" type="password" autocomplete="off" placeholder="Mot de passe / code KeyUser..." aria-label="Code accès KeyUser" />
-            <input id="keyuser-name-input" type="text" placeholder="Prénom / foyer (optionnel)" aria-label="Prénom ou foyer KeyUser" style="flex: 0.8 1 115px;" />
-            <button type="submit" class="btn-secondary">Déverrouiller</button>
-          </form>
-          <div id="keyuser-code-feedback" class="keyuser-feedback">Accès lecture seule pour tous. Appuyez sur « Code KeyUser » pour saisir le code.</div>
-        </div>
+        <form id="keyuser-code-form" class="keyuser-unlock-form">
+          <input id="keyuser-code-input" type="password" autocomplete="off" placeholder="Code accès KeyUser..." aria-label="Code accès KeyUser" />
+          <input id="keyuser-name-input" type="text" placeholder="Prénom / Foyer (optionnel)" aria-label="Prénom ou foyer KeyUser" style="flex: 0.8 1 120px;" />
+          <button type="submit" class="btn-secondary">Débloquer KeyUser</button>
+        </form>
+        <div id="keyuser-code-feedback" class="keyuser-feedback">Accès lecture seule actif pour tous. Saisissez le code KeyUser pour débloquer l'onglet KeyUser.</div>
       </div>
 
       <div id="swipe-zone" class="swipe-zone">
-        <!-- ONGLET 1 : PRINCIPAL (ÉVÉNEMENTS VALIDÉS + SONDAGES UNIQUEMENT) -->
+        <!-- ONGLET 1 : PRINCIPAL (TIMELINE) -->
         <section id="tab-principal" class="tab-panel">
           <div class="timeline-stream">
+            <div class="timeline-node node-alert">
+              <div id="zone-notifications"></div>
+            </div>
+
+            <div id="card-push-container" class="timeline-node" style="display: none;">
+              <div class="card">
+                <h3>Notifications push sur ce téléphone</h3>
+                <p class="status" style="margin-bottom: 8px;">Recevez les alertes même lorsque l'application est fermée.</p>
+                <button type="button" id="btn-enable-push" class="btn-secondary">Activer les notifications sur cet appareil</button>
+                <div id="push-status" class="status" style="margin-top: 6px; margin-bottom: 0;"></div>
+              </div>
+            </div>
+
             <div class="timeline-node node-event">
               <h2>Événements à venir</h2>
               <p id="hint-drag-events" class="status" style="margin-bottom: 8px; display: none;">Glissez la poignée ⠿ pour réordonner.</p>
@@ -359,10 +363,22 @@
               <p id="hint-drag-polls" class="status" style="margin-bottom: 8px;">Cliquez sur une option pour voter.</p>
               <div id="liste-sondages"></div>
             </div>
+
+            <div id="card-password-container" class="timeline-node" style="display: none;">
+              <div class="card">
+                <h3>Modifier mon mot de passe</h3>
+                <div class="field">
+                  <label for="new-password">Nouveau mot de passe (6 caractères min.)</label>
+                  <input id="new-password" type="password" minlength="6" autocomplete="new-password" />
+                </div>
+                <button type="button" id="btn-change-password" class="btn-secondary">Mettre à jour le mot de passe</button>
+                <div id="password-change-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- ONGLET 2 : KEYUSER (vue unifiée et synchronisée) -->
+        <!-- ONGLET 2 : KEYUSER (débloqué par code ou rôle sub_admin / admin) -->
         <section id="tab-keyuser" class="tab-panel" style="display: none;">
           <h2>Samedis après-midi — Disponibilités et accueil</h2>
           <p class="status">Tous les samedis après-midi sont générés automatiquement sur 2 mois à l'avance. Répondez aux deux questions pour chaque date.</p>
@@ -466,6 +482,32 @@
               <div id="admin-sondages-liste" style="margin-top: 12px;"></div>
             </div>
           </details>
+
+          <details class="expander-box">
+            <summary class="expander-summary">5. Envoyer et gérer les notifications</summary>
+            <div class="expander-body">
+              <form id="form-envoyer-notif">
+                <div class="field">
+                  <label>Titre de la notification</label>
+                  <input id="notif-titre" type="text" required />
+                </div>
+                <div class="field">
+                  <label>Message</label>
+                  <textarea id="notif-message" rows="2" required></textarea>
+                </div>
+                <div class="field">
+                  <label>Destinataires</label>
+                  <select id="notif-cible">
+                    <option value="tous">Tous les membres</option>
+                    <option value="sub_admin">KeyUsers et Administrateurs</option>
+                    <option value="admin">Administrateurs uniquement</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn-primary">Envoyer la notification</button>
+              </form>
+              <div id="admin-notifs-liste" style="margin-top: 12px;"></div>
+            </div>
+          </details>
         </section>
 
         <!-- ONGLET 5 : NOTES & BROUILLONS (admin uniquement) -->
@@ -481,6 +523,7 @@
               <select id="note-type">
                 <option value="note">Note personnelle</option>
                 <option value="brouillon_evenement">Brouillon d'événement</option>
+                <option value="brouillon_notif">Brouillon de notification</option>
               </select>
             </div>
             <div class="field">
@@ -496,20 +539,6 @@
         <section id="tab-parametres" class="tab-panel" style="display: none;">
           <h2>Paramètres de l'application</h2>
 
-          <div class="card">
-            <h3>Mot de passe de mon compte Admin</h3>
-            <div class="field">
-              <label for="new-password">Nouveau mot de passe (6 caractères min.)</label>
-              <input id="new-password" type="password" minlength="6" autocomplete="new-password" placeholder="Nouveau mot de passe" />
-            </div>
-            <div class="field">
-              <label for="confirm-password">Confirmer le nouveau mot de passe</label>
-              <input id="confirm-password" type="password" minlength="6" autocomplete="new-password" placeholder="Confirmer le mot de passe" />
-            </div>
-            <button type="button" id="btn-change-password" class="btn-secondary">Enregistrer le nouveau mot de passe</button>
-            <div id="password-change-status" class="status" style="margin-top: 8px; margin-bottom: 0;"></div>
-          </div>
-
           <details class="expander-box" open>
             <summary class="expander-summary">Gestion des rôles KeyUsers / Admins</summary>
             <div class="expander-body">
@@ -524,7 +553,7 @@
               <input id="param-nom-groupe" type="text" required />
             </div>
             <div class="field">
-              <label for="param-code-keyuser">Mot de passe / code de déverrouillage KeyUser</label>
+              <label for="param-code-keyuser">Code de déblocage immédiat KeyUser</label>
               <input id="param-code-keyuser" type="text" placeholder="Ex : KEYUSER2026" required />
             </div>
             <div class="field">
@@ -588,17 +617,41 @@
   </div>
 
   <script>
+    const _memStorage = {};
+    function safeGetItem(key) {
+      try { return window.safeGetItem(key); } catch (_) { return _memStorage[key] || null; }
+    }
+    function safeSetItem(key, val) {
+      try { window.safeSetItem(key, val); } catch (_) { _memStorage[key] = String(val); }
+    }
+    function safeRemoveItem(key) {
+      try { window.safeRemoveItem(key); } catch (_) { delete _memStorage[key]; }
+    }
+
     const SUPABASE_URL = "https://vqhlbxuagzgkopzqyvcc.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_QhH_7_OcqF5SDpHn2Qi6TA_uyQPhqhd";
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const VAPID_PUBLIC_KEY = "COLLER_ICI_VOTRE_CLE_PUBLIQUE_VAPID";
+    let supabaseClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            lock: async (_name, _acquireTimeout, fn) => await fn()
+          }
+        });
+      }
+    } catch (errClient) {
+      console.error("Erreur init Supabase:", errClient);
+    }
 
     const DEFAULT_WA_TEMPLATE = "📅 *{titre}* ({groupe})\n🗓️ {date}\n📍 {lieu}\n{description}";
     const DEFAULT_KEYUSER_CODE = "KEYUSER2026";
     const STORAGE_KEYUSER_CODE_KEY = "groupe_keyuser_code_debloque";
     const STORAGE_KEYUSER_NAME_KEY = "groupe_keyuser_nom";
     const STORAGE_DEVICE_ID = "groupe_device_uuid";
-    // Identifiant UUID fixe et partagé pour synchroniser les réponses KeyUser entre le mode code et le mode Admin
-    const SHARED_KEYUSER_UUID = "00000000-0000-4000-8000-000000000001";
 
     const appTitleEl = document.getElementById("app-title");
     const eventCountTextEl = document.getElementById("event-count-text");
@@ -609,8 +662,6 @@
     const userAvatarEl = document.getElementById("user-avatar");
     const userInfoEl = document.getElementById("user-info");
     const swipeZoneEl = document.getElementById("swipe-zone");
-    const keyuserPopoverEl = document.getElementById("keyuser-popover");
-    const btnToggleKeyuserBoxEl = document.getElementById("btn-toggle-keyuser-box");
 
     let utilisateurCourant = null;
     let keyuserDebloqueParCode = false;
@@ -625,28 +676,13 @@
       whatsapp_modele: DEFAULT_WA_TEMPLATE
     };
 
-    function basculerPopoverKeyUser(forceEtat = null) {
-      const prochainEtat = (typeof forceEtat === "boolean")
-        ? forceEtat
-        : !keyuserPopoverEl.classList.contains("open");
-      keyuserPopoverEl.classList.toggle("open", prochainEtat);
-      btnToggleKeyuserBoxEl.classList.toggle("active", prochainEtat);
-      btnToggleKeyuserBoxEl.setAttribute("aria-expanded", String(prochainEtat));
-      if (prochainEtat) {
-        const inp = document.getElementById("keyuser-code-input");
-        if (inp) setTimeout(() => inp.focus(), 40);
-      }
-    }
-
-    btnToggleKeyuserBoxEl.addEventListener("click", () => basculerPopoverKeyUser());
-
     function obtenirOuCreerDeviceUuid() {
-      let id = localStorage.getItem(STORAGE_DEVICE_ID);
+      let id = safeGetItem(STORAGE_DEVICE_ID);
       if (!id) {
         id = (typeof crypto !== "undefined" && crypto.randomUUID)
           ? crypto.randomUUID()
           : "00000000-0000-4000-8000-" + Math.random().toString(16).slice(2, 14).padEnd(12, "0");
-        localStorage.setItem(STORAGE_DEVICE_ID, id);
+        safeSetItem(STORAGE_DEVICE_ID, id);
       }
       return id;
     }
@@ -676,7 +712,7 @@
 
     function lireCacheLocalConfig() {
       try {
-        const raw = localStorage.getItem("config_groupe_cache");
+        const raw = safeGetItem("config_groupe_cache");
         return raw ? JSON.parse(raw) : null;
       } catch (_) {
         return null;
@@ -685,7 +721,7 @@
 
     function ecrireCacheLocalConfig(cfg) {
       try {
-        localStorage.setItem("config_groupe_cache", JSON.stringify(cfg));
+        safeSetItem("config_groupe_cache", JSON.stringify(cfg));
       } catch (_) {}
     }
 
@@ -694,6 +730,7 @@
       let data = null;
       let error = null;
       try {
+        if (!supabaseClient) throw new Error("Client Supabase indisponible");
         const res = await supabaseClient
           .from("parametres_groupe")
           .select("*")
@@ -773,9 +810,8 @@
         btn.style.display = estAdmin ? "flex" : "none";
       });
 
-      // Outils de gestion des dates visibles à l'identique sur la page KeyUser (Admin ou code KeyUser)
       const keyuserAdminTools = document.getElementById("keyuser-admin-tools");
-      if (keyuserAdminTools) keyuserAdminTools.style.display = estKeyUser ? "block" : "none";
+      if (keyuserAdminTools) keyuserAdminTools.style.display = estAdmin ? "block" : "none";
 
       const dock = document.getElementById("floating-dock");
       if (dock) dock.style.display = estKeyUser ? "flex" : "none";
@@ -789,12 +825,14 @@
       const btnOpenAdmin = document.getElementById("btn-open-admin-login");
       if (btnOpenAdmin) btnOpenAdmin.style.display = utilisateurCourant ? "none" : "inline-block";
 
-      if (btnToggleKeyuserBoxEl) {
-        btnToggleKeyuserBoxEl.style.display = (!utilisateurCourant && !keyuserDebloqueParCode) ? "inline-block" : "none";
-      }
-      if (utilisateurCourant || keyuserDebloqueParCode) {
-        basculerPopoverKeyUser(false);
-      }
+      const codeForm = document.getElementById("keyuser-code-form");
+      if (codeForm) codeForm.style.display = (!utilisateurCourant && !keyuserDebloqueParCode) ? "flex" : "none";
+
+      const cardPwd = document.getElementById("card-password-container");
+      if (cardPwd) cardPwd.style.display = utilisateurCourant ? "block" : "none";
+
+      const cardPush = document.getElementById("card-push-container");
+      if (cardPush) cardPush.style.display = utilisateurCourant ? "block" : "none";
 
       const hintDragEv = document.getElementById("hint-drag-events");
       if (hintDragEv) hintDragEv.style.display = estAdmin ? "block" : "none";
@@ -961,6 +999,148 @@
       if (onReordered) await onReordered();
     }
 
+    // --- NOTIFICATIONS PUSH WEB ---
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = atob(base64);
+      return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+    }
+
+    async function rafraichirEtatPush() {
+      const pushStatus = document.getElementById("push-status");
+      if (!pushStatus || !utilisateurCourant) return;
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        pushStatus.textContent = "Notifications push non prises en charge sur ce navigateur.";
+        return;
+      }
+      if (Notification.permission === "denied") {
+        pushStatus.textContent = "Notifications bloquées dans les paramètres du navigateur.";
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      pushStatus.textContent = sub
+        ? "Notifications push actives sur cet appareil ✓"
+        : "Notifications push non activées sur cet appareil.";
+    }
+
+    document.getElementById("btn-enable-push").addEventListener("click", async () => {
+      const pushStatus = document.getElementById("push-status");
+      if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.startsWith("COLLER_ICI")) {
+        alert("Configurez d'abord votre clé publique VAPID dans VAPID_PUBLIC_KEY.");
+        return;
+      }
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        alert("Les notifications push ne sont pas supportées sur ce navigateur.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        pushStatus.textContent = "Autorisation refusée pour les notifications.";
+        return;
+      }
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+      const subJson = subscription.toJSON();
+      const { error } = await supabaseClient.from("push_subscriptions").upsert(
+        {
+          user_id: utilisateurCourant.id,
+          endpoint: subJson.endpoint,
+          p256dh: subJson.keys.p256dh,
+          auth: subJson.keys.auth
+        },
+        { onConflict: "endpoint" }
+      );
+      if (error) {
+        pushStatus.textContent = "Erreur enregistrement : " + error.message;
+        return;
+      }
+      pushStatus.textContent = "Notifications push activées sur cet appareil ✓";
+    });
+
+    // --- MODIFICATION / SUPPRESSION NOTIFICATION ---
+    async function enregistrerModificationNotification(id, titre, message) {
+      const titrePropre = (titre || "").trim();
+      if (!titrePropre) {
+        alert("Le titre de la notification ne peut pas être vide.");
+        return false;
+      }
+      const { error } = await supabaseClient
+        .from("notifications")
+        .update({ titre: titrePropre, message: (message || "").trim() })
+        .eq("id", id);
+
+      if (error) {
+        alert("Erreur modification notification : " + error.message);
+        return false;
+      }
+      await chargerNotifications();
+      if (roleUtilisateur === "admin") {
+        await chargerNotificationsAdmin();
+      }
+      return true;
+    }
+
+    async function modifierNotification(notif) {
+      const nouveauTitre = prompt("Nouveau titre de la notification :", notif.titre);
+      if (nouveauTitre === null || !nouveauTitre.trim()) return;
+      const nouveauMessage = prompt("Nouveau message :", notif.message || "");
+      if (nouveauMessage === null) return;
+      await enregistrerModificationNotification(notif.id, nouveauTitre, nouveauMessage);
+    }
+
+    async function supprimerNotification(notif) {
+      if (!confirm(`Supprimer la notification « ${notif.titre} » ?`)) return;
+      const { error } = await supabaseClient.from("notifications").delete().eq("id", notif.id);
+      if (error) {
+        alert("Erreur suppression notification : " + error.message);
+        return;
+      }
+      await chargerNotifications();
+      if (roleUtilisateur === "admin") {
+        await chargerNotificationsAdmin();
+      }
+    }
+
+    async function chargerNotificationsAdmin() {
+      const conteneur = document.getElementById("admin-notifs-liste");
+      if (!conteneur) return;
+      const { data, error } = await supabaseClient
+        .from("notifications")
+        .select("id, titre, message, cible_role, created_at")
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (error) {
+        conteneur.innerHTML = `<div class="status">Erreur : ${error.message}</div>`;
+        return;
+      }
+
+      conteneur.innerHTML = (!data || data.length === 0)
+        ? '<div class="status">Aucune notification enregistrée.</div>'
+        : "";
+
+      (data || []).forEach((n) => {
+        const box = document.createElement("div");
+        box.className = "admin-card-item";
+        box.innerHTML = `
+          <div><strong>🔔 ${echapperHtml(n.titre)}</strong> <span class="badge">${echapperHtml(n.cible_role || "tous")}</span></div>
+          <div class="status" style="margin:4px 0;">${echapperHtml(n.message || "")}</div>
+          <div class="actions-row">
+            <button type="button" class="btn-secondary btn-edit-notif-adm">Modifier</button>
+            <button type="button" class="btn-danger btn-del-notif-adm">Supprimer</button>
+          </div>
+        `;
+        box.querySelector(".btn-edit-notif-adm").addEventListener("click", () => modifierNotification(n));
+        box.querySelector(".btn-del-notif-adm").addEventListener("click", () => supprimerNotification(n));
+        conteneur.appendChild(box);
+      });
+    }
+
     function echapperHtml(texte) {
       return String(texte || "")
         .replace(/&/g, "&amp;")
@@ -969,7 +1149,64 @@
         .replace(/"/g, "&quot;");
     }
 
-    // --- CHARGEMENT PAGE PRINCIPAL (ÉVÉNEMENTS VALIDÉS + SONDAGES UNIQUEMENT) ---
+    // --- CHARGEMENT PAGE PRINCIPAL ---
+    async function chargerNotifications() {
+      const zone = document.getElementById("zone-notifications");
+      const { data } = await supabaseClient
+        .from("notifications")
+        .select("id, titre, message, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5);
+
+      const estAdmin = roleUtilisateur === "admin";
+      zone.innerHTML = "";
+      (data || []).forEach((n) => {
+        const div = document.createElement("div");
+        div.className = "notif-banner";
+        div.innerHTML = `
+          <div><strong>🔔 ${echapperHtml(n.titre)}</strong><br>${echapperHtml(n.message || "")}</div>
+          ${estAdmin ? `
+            <div class="actions-row">
+              <button type="button" class="btn-secondary btn-edit-notif">Modifier</button>
+              <button type="button" class="btn-danger btn-del-notif">Supprimer</button>
+            </div>
+            <div class="notif-edit-box">
+              <div class="field">
+                <label>Titre</label>
+                <input type="text" class="edit-notif-titre" value="${echapperHtml(n.titre)}" />
+              </div>
+              <div class="field">
+                <label>Message</label>
+                <textarea class="edit-notif-message" rows="2">${echapperHtml(n.message || "")}</textarea>
+              </div>
+              <div class="actions-row" style="margin-top:0;">
+                <button type="button" class="btn-secondary btn-save-notif-inline">Enregistrer</button>
+                <button type="button" class="btn-secondary btn-cancel-notif-inline">Annuler</button>
+              </div>
+            </div>
+          ` : ""}
+        `;
+
+        if (estAdmin) {
+          const editBox = div.querySelector(".notif-edit-box");
+          div.querySelector(".btn-edit-notif").addEventListener("click", () => {
+            editBox.classList.toggle("open");
+          });
+          div.querySelector(".btn-cancel-notif-inline").addEventListener("click", () => {
+            editBox.classList.remove("open");
+          });
+          div.querySelector(".btn-save-notif-inline").addEventListener("click", async () => {
+            const newTitle = div.querySelector(".edit-notif-titre").value;
+            const newMsg = div.querySelector(".edit-notif-message").value;
+            await enregistrerModificationNotification(n.id, newTitle, newMsg);
+          });
+          div.querySelector(".btn-del-notif").addEventListener("click", () => supprimerNotification(n));
+        }
+
+        zone.appendChild(div);
+      });
+    }
+
     async function chargerEvenementsFuturs() {
       const listeEl = document.getElementById("liste-evenements");
       const maintenant = new Date().toISOString();
@@ -1113,56 +1350,25 @@
     activerDragAndDrop(document.getElementById("liste-evenements"), "evenements", chargerEvenementsFuturs);
     activerDragAndDrop(document.getElementById("liste-sondages"), "sondages", chargerSondages);
 
-    // --- MODIFICATION MOT DE PASSE ADMIN (SESSION SUPABASE AUTH) ---
-    async function changerMonMotDePasse(nouveauMotDePasse, confirmationMotDePasse) {
+    // --- MODIFICATION MOT DE PASSE UTILISATEUR CONNECTÉ ---
+    async function changerMonMotDePasse(nouveauMotDePasse) {
       const passStatus = document.getElementById("password-change-status");
-      const btnPass = document.getElementById("btn-change-password");
-
-      const { data: sessData } = await supabaseClient.auth.getSession();
-      const sessionActive = sessData && sessData.session ? sessData.session : null;
-
-      if (!sessionActive || !sessionActive.user) {
-        passStatus.textContent = "Erreur : aucune session Admin active. Reconnectez-vous avec votre e-mail et mot de passe.";
-        return;
-      }
-
       if (!nouveauMotDePasse || nouveauMotDePasse.length < 6) {
         passStatus.textContent = "Le mot de passe doit contenir au moins 6 caractères.";
         return;
       }
-
-      if (confirmationMotDePasse !== undefined && nouveauMotDePasse !== confirmationMotDePasse) {
-        passStatus.textContent = "La confirmation ne correspond pas au nouveau mot de passe.";
+      const { error } = await supabaseClient.auth.updateUser({ password: nouveauMotDePasse });
+      if (error) {
+        passStatus.textContent = "Erreur lors du changement de mot de passe : " + error.message;
         return;
       }
-
-      btnPass.disabled = true;
-      passStatus.textContent = "Enregistrement du mot de passe en cours...";
-
-      try {
-        const { data, error } = await supabaseClient.auth.updateUser({ password: nouveauMotDePasse });
-        if (error) {
-          passStatus.textContent = "Erreur lors de l'enregistrement : " + error.message;
-          return;
-        }
-        if (!data || !data.user) {
-          passStatus.textContent = "Mise à jour non confirmée par Supabase. Réessayez après reconnexion.";
-          return;
-        }
-        passStatus.textContent = "Mot de passe enregistré et mis à jour ✓";
-        document.getElementById("new-password").value = "";
-        document.getElementById("confirm-password").value = "";
-      } catch (err) {
-        passStatus.textContent = "Erreur réseau : " + (err && err.message ? err.message : String(err));
-      } finally {
-        btnPass.disabled = false;
-      }
+      passStatus.textContent = "Mot de passe mis à jour ✓";
+      document.getElementById("new-password").value = "";
     }
 
     document.getElementById("btn-change-password").addEventListener("click", async () => {
-      const pwd = document.getElementById("new-password").value;
-      const conf = document.getElementById("confirm-password").value;
-      await changerMonMotDePasse(pwd, conf);
+      const input = document.getElementById("new-password");
+      await changerMonMotDePasse(input.value);
     });
 
     // --- MOT DE PASSE OUBLIÉ ---
@@ -1187,9 +1393,8 @@
         .join("");
     }
 
-    // Identifiant commun pour synchroniser les disponibilités KeyUser entre le mode code et le mode Admin
     function getIdActeurKeyUser() {
-      return SHARED_KEYUSER_UUID;
+      return utilisateurCourant ? utilisateurCourant.id : obtenirOuCreerDeviceUuid();
     }
 
     // --- GÉNÉRATION AUTOMATIQUE DES SAMEDIS APRÈS-MIDI SUR 2 MOIS ---
@@ -1202,7 +1407,7 @@
 
     function getSamedisIgnores() {
       try {
-        return new Set(JSON.parse(localStorage.getItem("samedis_ignores_auto") || "[]"));
+        return new Set(JSON.parse(safeGetItem("samedis_ignores_auto") || "[]"));
       } catch (_) {
         return new Set();
       }
@@ -1211,11 +1416,11 @@
     function ajouterSamediIgnore(dateStr) {
       const set = getSamedisIgnores();
       set.add(dateStr);
-      localStorage.setItem("samedis_ignores_auto", JSON.stringify([...set]));
+      safeSetItem("samedis_ignores_auto", JSON.stringify([...set]));
     }
 
     function viderSamedisIgnores() {
-      localStorage.removeItem("samedis_ignores_auto");
+      safeRemoveItem("samedis_ignores_auto");
     }
 
     async function genererSamedisDeuxMois(silencieux = false) {
@@ -1326,20 +1531,15 @@
       }
     }
 
-    // --- CHARGEMENT PAGE KEYUSER (IDENTIQUE EN MODE ADMIN ET EN MODE CODE) ---
+    // --- CHARGEMENT PAGE KEYUSER ---
     async function chargerPageKeyUser() {
       const conteneur = document.getElementById("keyuser-jours-liste");
       const acteurId = getIdActeurKeyUser();
 
-      const { data: jours, error: joursErr } = await supabaseClient
+      const { data: jours } = await supabaseClient
         .from("jours_disponibilite")
         .select("id, date_jour, libelle, decidee")
         .order("date_jour", { ascending: true });
-
-      if (joursErr) {
-        conteneur.innerHTML = `<div class="card"><p class="status">Erreur chargement des dates : ${echapperHtml(joursErr.message)}</p></div>`;
-        return;
-      }
 
       const { data: mesDispos } = await supabaseClient
         .from("disponibilites_sub_admin")
@@ -1360,7 +1560,7 @@
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <h3>📅 ${dateFr} ${j.libelle ? "(" + echapperHtml(j.libelle) + ")" : ""}</h3>
+          <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
           <div class="grid-2">
             <div class="field">
               <label>Présent ce jour ?</label>
@@ -1372,14 +1572,19 @@
             </div>
           </div>
           <div class="status save-msg" style="margin:4px 0 0;"></div>
-          <div class="actions-row">
-            <button type="button" class="btn-secondary btn-edit-sam">Modifier cette date</button>
-            <button type="button" class="btn-danger btn-del-sam">Supprimer cette date</button>
-          </div>
         `;
 
-        card.querySelector(".btn-edit-sam").addEventListener("click", () => modifierJourProposition(j));
-        card.querySelector(".btn-del-sam").addEventListener("click", () => supprimerJourProposition(j));
+        if (roleUtilisateur === "admin") {
+          const actions = document.createElement("div");
+          actions.className = "actions-row";
+          actions.innerHTML = `
+            <button type="button" class="btn-secondary btn-edit-sam">Modifier cette date</button>
+            <button type="button" class="btn-danger btn-del-sam">Supprimer cette date</button>
+          `;
+          actions.querySelector(".btn-edit-sam").addEventListener("click", () => modifierJourProposition(j));
+          actions.querySelector(".btn-del-sam").addEventListener("click", () => supprimerJourProposition(j));
+          card.appendChild(actions);
+        }
 
         const selP = card.querySelector(".sel-presence");
         const selA = card.querySelector(".sel-accueil");
@@ -1429,8 +1634,7 @@
         const foyerLabel = m.famille ? `${m.famille} (${m.nom_affichage || m.email || m.user_id})` : (m.nom_affichage || m.email || m.user_id);
         profilsParUserId[m.user_id] = foyerLabel;
       });
-      const nomKeyUserCode = (localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
-      profilsParUserId[SHARED_KEYUSER_UUID] = nomKeyUserCode;
+      const nomKeyUserCode = (safeGetItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser (code)").trim();
       profilsParUserId[obtenirOuCreerDeviceUuid()] = nomKeyUserCode;
 
       const joursAvecReponses = (jours || []).filter((j) => (j.disponibilites_sub_admin || []).length > 0);
@@ -1471,7 +1675,7 @@
 
         const optionsAccueilsOui = accueilsOui.length
           ? accueilsOui.map((r) => `<option value="${r.user_id}">${echapperHtml(profilsParUserId[r.user_id] || r.user_id)}</option>`).join("")
-          : '<option value="">Aucun foyer "Oui" pour l'accueil</option>';
+          : '<option value="">Aucun foyer "Oui" pour l\'accueil</option>';
 
         const optionsPresentsOui = [
           '<option value="">(Optionnel) Aucun membre précis</option>',
@@ -1661,7 +1865,11 @@
       (notes || []).forEach((n) => {
         const card = document.createElement("div");
         card.className = "card";
-        const labelType = n.type_note === "brouillon_evenement" ? "Brouillon événement" : "Note";
+        const labelType = n.type_note === "brouillon_evenement"
+          ? "Brouillon événement"
+          : n.type_note === "brouillon_notif"
+          ? "Brouillon notification"
+          : "Note";
 
         card.innerHTML = `
           <span class="badge">${labelType}</span>
@@ -1669,6 +1877,7 @@
           <p style="margin:6px 0 10px;font-size:0.9rem;white-space:pre-line;">${echapperHtml(n.contenu || "")}</p>
           <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-note">Modifier</button>
+            ${n.type_note === "brouillon_notif" ? '<button type="button" class="btn-secondary btn-send-brouillon-notif">Publier en notification</button>' : ""}
             <button type="button" class="btn-danger btn-del-note">Supprimer</button>
           </div>
         `;
@@ -1686,6 +1895,22 @@
           if (updErr) { alert("Erreur : " + updErr.message); return; }
           await chargerNotesAdmin();
         });
+
+        const btnPubNotif = card.querySelector(".btn-send-brouillon-notif");
+        if (btnPubNotif) {
+          btnPubNotif.addEventListener("click", async () => {
+            const { error: pubErr } = await supabaseClient.from("notifications").insert({
+              titre: n.titre,
+              message: n.contenu || n.titre,
+              cible_role: "tous",
+              cree_par: utilisateurCourant ? utilisateurCourant.id : null
+            });
+            if (pubErr) { alert("Erreur publication : " + pubErr.message); return; }
+            await chargerNotifications();
+            await chargerNotificationsAdmin();
+            alert("Brouillon publié en notification !");
+          });
+        }
 
         card.querySelector(".btn-del-note").addEventListener("click", async () => {
           if (!confirm(`Supprimer « ${n.titre} » ?`)) return;
@@ -1886,6 +2111,8 @@
 
         adminSondagesEl.appendChild(box);
       });
+
+      await chargerNotificationsAdmin();
     }
 
     // --- FORMULAIRE PARAMÈTRES ADMIN ---
@@ -2019,6 +2246,21 @@
       alert("Sondage publié !");
     });
 
+    document.getElementById("form-envoyer-notif").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { error } = await supabaseClient.from("notifications").insert({
+        titre: document.getElementById("notif-titre").value.trim(),
+        message: document.getElementById("notif-message").value.trim(),
+        cible_role: document.getElementById("notif-cible").value,
+        cree_par: utilisateurCourant ? utilisateurCourant.id : null
+      });
+      if (error) { alert("Erreur envoi notification : " + error.message); return; }
+      e.target.reset();
+      await chargerNotifications();
+      await chargerNotificationsAdmin();
+      alert("Notification envoyée !");
+    });
+
     function calculerInitiales(nomOuEmail) {
       const propre = (nomOuEmail || "MG").trim();
       const parts = propre.split(/\s+/).filter(Boolean);
@@ -2034,12 +2276,12 @@
     async function activerDeblocageKeyUser(prenom = "") {
       keyuserDebloqueParCode = true;
       if (prenom) {
-        localStorage.setItem(STORAGE_KEYUSER_NAME_KEY, prenom);
+        safeSetItem(STORAGE_KEYUSER_NAME_KEY, prenom);
       }
-      const nomAffiche = (prenom || localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
-      userInfoEl.textContent = `${nomAffiche} (KeyUser)`;
+      const nomAffiche = (prenom || safeGetItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
+      userInfoEl.textContent = `${nomAffiche} (KeyUser débloqué)`;
       userAvatarEl.textContent = calculerInitiales(nomAffiche);
-      document.getElementById("keyuser-code-feedback").textContent = "Accès KeyUser déverrouillé ✓";
+      document.getElementById("keyuser-code-feedback").textContent = "Accès KeyUser débloqué ✓ Onglet KeyUser disponible en bas.";
 
       appliquerDroitsOnglets("sub_admin");
       await genererSamedisDeuxMois(true);
@@ -2058,15 +2300,15 @@
         return;
       }
 
-      localStorage.setItem(STORAGE_KEYUSER_CODE_KEY, codeSaisi);
+      safeSetItem(STORAGE_KEYUSER_CODE_KEY, codeSaisi);
       document.getElementById("keyuser-code-input").value = "";
       await activerDeblocageKeyUser(prenomSaisi);
     });
 
     document.getElementById("btn-lock-keyuser").addEventListener("click", async () => {
       keyuserDebloqueParCode = false;
-      localStorage.removeItem(STORAGE_KEYUSER_CODE_KEY);
-      document.getElementById("keyuser-code-feedback").textContent = "Accès lecture seule pour tous. Appuyez sur « Code KeyUser » pour saisir le code.";
+      safeRemoveItem(STORAGE_KEYUSER_CODE_KEY);
+      document.getElementById("keyuser-code-feedback").textContent = "Accès lecture seule actif pour tous. Saisissez le code KeyUser pour débloquer l'onglet KeyUser.";
       await initialiserSession(null);
     });
 
@@ -2078,8 +2320,9 @@
       authContainerEl.style.display = "none";
       appContentEl.style.display = "block";
       if (!statusEl.textContent || statusEl.textContent === "Chargement...") {
-        statusEl.textContent = "Mode lecture seule";
+        statusEl.textContent = supabaseClient ? "Mode lecture seule" : "Mode hors ligne (bibliothèque Supabase non chargée)";
       }
+      if (!supabaseClient) return;
       try {
 
       if (session && session.user) {
@@ -2106,8 +2349,10 @@
         appliquerDroitsOnglets(roleUtilisateur);
         ouvrirOnglet("principal");
 
+        await chargerNotifications();
         await chargerEvenementsFuturs();
         await chargerSondages();
+        await rafraichirEtatPush();
 
         if (roleUtilisateur === "sub_admin" || roleUtilisateur === "admin") {
           await genererSamedisDeuxMois(true);
@@ -2125,23 +2370,24 @@
       // Accès lecture seule par défaut pour tous
       utilisateurCourant = null;
       roleUtilisateur = "read_only";
-      const codeMemorise = localStorage.getItem(STORAGE_KEYUSER_CODE_KEY);
+      const codeMemorise = safeGetItem(STORAGE_KEYUSER_CODE_KEY);
       keyuserDebloqueParCode = Boolean(codeMemorise && codeKeyUserValide(codeMemorise));
 
-      const nomKeyUser = (localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
+      const nomKeyUser = (safeGetItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
       if (keyuserDebloqueParCode) {
-        userInfoEl.textContent = `${nomKeyUser} (KeyUser)`;
+        userInfoEl.textContent = `${nomKeyUser} (KeyUser débloqué)`;
         userAvatarEl.textContent = calculerInitiales(nomKeyUser);
-        document.getElementById("keyuser-code-feedback").textContent = "Accès KeyUser déverrouillé sur cet appareil ✓";
+        document.getElementById("keyuser-code-feedback").textContent = "Accès KeyUser débloqué sur cet appareil ✓";
       } else {
         userInfoEl.textContent = "Lecture seule";
         userAvatarEl.textContent = "MG";
-        document.getElementById("keyuser-code-feedback").textContent = "Accès lecture seule pour tous. Appuyez sur « Code KeyUser » pour saisir le code.";
+        document.getElementById("keyuser-code-feedback").textContent = "Accès lecture seule actif pour tous. Saisissez le code KeyUser pour débloquer l'onglet KeyUser.";
       }
 
       appliquerDroitsOnglets("read_only");
       ouvrirOnglet("principal");
 
+      await chargerNotifications();
       await chargerEvenementsFuturs();
       await chargerSondages();
 
@@ -2150,7 +2396,7 @@
         await chargerPageKeyUser();
       }
       } catch (err) {
-        statusEl.textContent = "Mode lecture seule (hors ligne ou accès limité)";
+        statusEl.textContent = "Mode lecture seule (erreur réseau ou accès limité)";
       }
     }
 
@@ -2175,10 +2421,27 @@
     }
 
     (async () => {
+      // Filet de sécurité : garantit que l'interface s'affiche en moins de 3s même si getSession() bloque
+      const timerSecours = setTimeout(() => {
+        if (statusEl.textContent === "Chargement...") {
+          initialiserSession(null);
+        }
+      }, 3000);
+
       try {
-        const { data } = await supabaseClient.auth.getSession();
+        if (!supabaseClient) {
+          clearTimeout(timerSecours);
+          await initialiserSession(null);
+          return;
+        }
+        const sessionPromise = supabaseClient.auth.getSession();
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout session")), 3000));
+        const res = await Promise.race([sessionPromise, timeoutPromise]);
+        clearTimeout(timerSecours);
+        const data = res && res.data ? res.data : null;
         await initialiserSession(data ? data.session : null);
       } catch (_) {
+        clearTimeout(timerSecours);
         await initialiserSession(null);
       }
     })();
