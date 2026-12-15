@@ -362,7 +362,7 @@
           </div>
         </section>
 
-        <!-- ONGLET 2 : KEYUSER (débloqué par code ou rôle sub_admin / admin) -->
+        <!-- ONGLET 2 : KEYUSER (vue unifiée et synchronisée) -->
         <section id="tab-keyuser" class="tab-panel" style="display: none;">
           <h2>Samedis après-midi — Disponibilités et accueil</h2>
           <p class="status">Tous les samedis après-midi sont générés automatiquement sur 2 mois à l'avance. Répondez aux deux questions pour chaque date.</p>
@@ -592,11 +592,16 @@
     const SUPABASE_ANON_KEY = "sb_publishable_QhH_7_OcqF5SDpHn2Qi6TA_uyQPhqhd";
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const DEFAULT_WA_TEMPLATE = "📅 *{titre}* ({groupe})\n🗓️ {date}\n📍 {lieu}\n{description}";
+    const DEFAULT_WA_TEMPLATE = "📅 *{titre}* ({groupe})
+🗓️ {date}
+📍 {lieu}
+{description}";
     const DEFAULT_KEYUSER_CODE = "KEYUSER2026";
     const STORAGE_KEYUSER_CODE_KEY = "groupe_keyuser_code_debloque";
     const STORAGE_KEYUSER_NAME_KEY = "groupe_keyuser_nom";
     const STORAGE_DEVICE_ID = "groupe_device_uuid";
+    // Identifiant UUID fixe et partagé pour synchroniser les réponses KeyUser entre le mode code et le mode Admin
+    const SHARED_KEYUSER_UUID = "00000000-0000-4000-8000-000000000001";
 
     const appTitleEl = document.getElementById("app-title");
     const eventCountTextEl = document.getElementById("event-count-text");
@@ -739,7 +744,10 @@
         .replaceAll("{lieu}", lieu || "Lieu à préciser")
         .replaceAll("{description}", description || "")
         .replaceAll("{groupe}", parametresApp.nom_groupe || "Mon Groupe")
-        .replace(/\n{3,}/g, "\n\n")
+        .replace(/
+{3,}/g, "
+
+")
         .trim();
 
       const cible = (parametresApp.whatsapp_cible || "").trim();
@@ -763,8 +771,9 @@
         btn.style.display = estAdmin ? "flex" : "none";
       });
 
+      // Outils de gestion des dates visibles à l'identique sur la page KeyUser (Admin ou code KeyUser)
       const keyuserAdminTools = document.getElementById("keyuser-admin-tools");
-      if (keyuserAdminTools) keyuserAdminTools.style.display = estAdmin ? "block" : "none";
+      if (keyuserAdminTools) keyuserAdminTools.style.display = estKeyUser ? "block" : "none";
 
       const dock = document.getElementById("floating-dock");
       if (dock) dock.style.display = estKeyUser ? "flex" : "none";
@@ -1176,8 +1185,9 @@
         .join("");
     }
 
+    // Identifiant commun pour synchroniser les disponibilités KeyUser entre le mode code et le mode Admin
     function getIdActeurKeyUser() {
-      return utilisateurCourant ? utilisateurCourant.id : obtenirOuCreerDeviceUuid();
+      return SHARED_KEYUSER_UUID;
     }
 
     // --- GÉNÉRATION AUTOMATIQUE DES SAMEDIS APRÈS-MIDI SUR 2 MOIS ---
@@ -1314,15 +1324,20 @@
       }
     }
 
-    // --- CHARGEMENT PAGE KEYUSER ---
+    // --- CHARGEMENT PAGE KEYUSER (IDENTIQUE EN MODE ADMIN ET EN MODE CODE) ---
     async function chargerPageKeyUser() {
       const conteneur = document.getElementById("keyuser-jours-liste");
       const acteurId = getIdActeurKeyUser();
 
-      const { data: jours } = await supabaseClient
+      const { data: jours, error: joursErr } = await supabaseClient
         .from("jours_disponibilite")
         .select("id, date_jour, libelle, decidee")
         .order("date_jour", { ascending: true });
+
+      if (joursErr) {
+        conteneur.innerHTML = `<div class="card"><p class="status">Erreur chargement des dates : ${echapperHtml(joursErr.message)}</p></div>`;
+        return;
+      }
 
       const { data: mesDispos } = await supabaseClient
         .from("disponibilites_sub_admin")
@@ -1343,7 +1358,7 @@
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <h3>📅 ${dateFr} ${j.libelle ? "(" + j.libelle + ")" : ""}</h3>
+          <h3>📅 ${dateFr} ${j.libelle ? "(" + echapperHtml(j.libelle) + ")" : ""}</h3>
           <div class="grid-2">
             <div class="field">
               <label>Présent ce jour ?</label>
@@ -1355,19 +1370,14 @@
             </div>
           </div>
           <div class="status save-msg" style="margin:4px 0 0;"></div>
-        `;
-
-        if (roleUtilisateur === "admin") {
-          const actions = document.createElement("div");
-          actions.className = "actions-row";
-          actions.innerHTML = `
+          <div class="actions-row">
             <button type="button" class="btn-secondary btn-edit-sam">Modifier cette date</button>
             <button type="button" class="btn-danger btn-del-sam">Supprimer cette date</button>
-          `;
-          actions.querySelector(".btn-edit-sam").addEventListener("click", () => modifierJourProposition(j));
-          actions.querySelector(".btn-del-sam").addEventListener("click", () => supprimerJourProposition(j));
-          card.appendChild(actions);
-        }
+          </div>
+        `;
+
+        card.querySelector(".btn-edit-sam").addEventListener("click", () => modifierJourProposition(j));
+        card.querySelector(".btn-del-sam").addEventListener("click", () => supprimerJourProposition(j));
 
         const selP = card.querySelector(".sel-presence");
         const selA = card.querySelector(".sel-accueil");
@@ -1417,7 +1427,8 @@
         const foyerLabel = m.famille ? `${m.famille} (${m.nom_affichage || m.email || m.user_id})` : (m.nom_affichage || m.email || m.user_id);
         profilsParUserId[m.user_id] = foyerLabel;
       });
-      const nomKeyUserCode = (localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser (code)").trim();
+      const nomKeyUserCode = (localStorage.getItem(STORAGE_KEYUSER_NAME_KEY) || "KeyUser").trim();
+      profilsParUserId[SHARED_KEYUSER_UUID] = nomKeyUserCode;
       profilsParUserId[obtenirOuCreerDeviceUuid()] = nomKeyUserCode;
 
       const joursAvecReponses = (jours || []).filter((j) => (j.disponibilites_sub_admin || []).length > 0);
@@ -1458,7 +1469,7 @@
 
         const optionsAccueilsOui = accueilsOui.length
           ? accueilsOui.map((r) => `<option value="${r.user_id}">${echapperHtml(profilsParUserId[r.user_id] || r.user_id)}</option>`).join("")
-          : '<option value="">Aucun foyer "Oui" pour l\'accueil</option>';
+          : '<option value="">Aucun foyer "Oui" pour l'accueil</option>';
 
         const optionsPresentsOui = [
           '<option value="">(Optionnel) Aucun membre précis</option>',
