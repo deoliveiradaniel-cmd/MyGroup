@@ -691,11 +691,19 @@
 
     async function chargerParametres() {
       const cacheLocal = lireCacheLocalConfig();
-      const { data, error } = await supabaseClient
-        .from("parametres_groupe")
-        .select("*")
-        .eq("id", 1)
-        .maybeSingle();
+      let data = null;
+      let error = null;
+      try {
+        const res = await supabaseClient
+          .from("parametres_groupe")
+          .select("*")
+          .eq("id", 1)
+          .maybeSingle();
+        data = res.data;
+        error = res.error;
+      } catch (err) {
+        error = err;
+      }
 
       if (!error && data) {
         parametresApp = {
@@ -2064,9 +2072,15 @@
 
     // --- GESTION DE SESSION ---
     async function initialiserSession(session) {
-      await chargerParametres();
+      try {
+        await chargerParametres();
+      } catch (_) {}
       authContainerEl.style.display = "none";
       appContentEl.style.display = "block";
+      if (!statusEl.textContent || statusEl.textContent === "Chargement...") {
+        statusEl.textContent = "Mode lecture seule";
+      }
+      try {
 
       if (session && session.user) {
         utilisateurCourant = session.user;
@@ -2135,6 +2149,9 @@
         await genererSamedisDeuxMois(true);
         await chargerPageKeyUser();
       }
+      } catch (err) {
+        statusEl.textContent = "Mode lecture seule (hors ligne ou accès limité)";
+      }
     }
 
     loginBoxEl.addEventListener("submit", async (e) => {
@@ -2158,8 +2175,12 @@
     }
 
     (async () => {
-      const { data } = await supabaseClient.auth.getSession();
-      await initialiserSession(data ? data.session : null);
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        await initialiserSession(data ? data.session : null);
+      } catch (_) {
+        await initialiserSession(null);
+      }
     })();
   </script>
 </body>
