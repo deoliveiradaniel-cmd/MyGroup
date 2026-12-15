@@ -72,17 +72,29 @@
     .user-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.88rem; }
 
     .keyuser-unlock-form {
-      display: flex; align-items: center; gap: 6px;
-      margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9;
+      display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+      margin-top: 6px; padding-top: 6px; border-top: 1px solid #f1f5f9;
       flex-wrap: wrap;
     }
-    .keyuser-unlock-form input {
-      flex: 1 1 140px; min-width: 120px;
-      padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 9px;
-      font-size: 0.86rem; background: var(--surface-muted); color: var(--ink);
+    .keyuser-key-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 0.85rem; user-select: none;
+    }
+    .keyuser-unlock-form input.ku-code-input {
+      width: 122px; flex: 0 1 122px; min-width: 96px;
+      padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.8rem; background: var(--surface-muted); color: var(--ink);
+    }
+    .keyuser-unlock-form input.ku-name-input {
+      width: 118px; flex: 0 1 118px; min-width: 90px;
+      padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.8rem; background: var(--surface-muted); color: var(--ink);
+    }
+    .keyuser-unlock-form .btn-ku-unlock {
+      padding: 4px 9px; font-size: 0.78rem; border-radius: 8px;
     }
     .keyuser-feedback {
-      font-size: 0.78rem; color: var(--muted); margin-top: 5px;
+      font-size: 0.74rem; color: var(--muted); margin-top: 4px; text-align: right;
     }
 
     .card, .auth-form {
@@ -328,9 +340,10 @@
         </div>
 
         <form id="keyuser-code-form" class="keyuser-unlock-form">
-          <input id="keyuser-code-input" type="password" autocomplete="off" placeholder="Code accès KeyUser..." aria-label="Code accès KeyUser" />
-          <input id="keyuser-name-input" type="text" placeholder="Prénom / Foyer (optionnel)" aria-label="Prénom ou foyer KeyUser" style="flex: 0.8 1 120px;" />
-          <button type="submit" class="btn-secondary">Débloquer KeyUser</button>
+          <span class="keyuser-key-badge" title="Accès KeyUser" aria-hidden="true">🔑</span>
+          <input id="keyuser-code-input" class="ku-code-input" type="password" autocomplete="off" placeholder="Code KeyUser" aria-label="Code accès KeyUser" />
+          <input id="keyuser-name-input" class="ku-name-input" type="text" placeholder="Prénom / Foyer" aria-label="Prénom ou foyer KeyUser" />
+          <button type="submit" class="btn-secondary btn-ku-unlock">OK</button>
         </form>
         <div id="keyuser-code-feedback" class="keyuser-feedback">Accès lecture seule actif pour tous. Saisissez le code KeyUser pour débloquer l'onglet KeyUser.</div>
       </div>
@@ -619,13 +632,13 @@
   <script>
     const _memStorage = {};
     function safeGetItem(key) {
-      try { return window.safeGetItem(key); } catch (_) { return _memStorage[key] || null; }
+      try { return window.localStorage.getItem(key); } catch (_) { return _memStorage[key] || null; }
     }
     function safeSetItem(key, val) {
-      try { window.safeSetItem(key, val); } catch (_) { _memStorage[key] = String(val); }
+      try { window.localStorage.setItem(key, val); } catch (_) { _memStorage[key] = String(val); }
     }
     function safeRemoveItem(key) {
-      try { window.safeRemoveItem(key); } catch (_) { delete _memStorage[key]; }
+      try { window.localStorage.removeItem(key); } catch (_) { delete _memStorage[key]; }
     }
 
     const SUPABASE_URL = "https://vqhlbxuagzgkopzqyvcc.supabase.co";
@@ -743,8 +756,9 @@
       }
 
       if (!error && data) {
+        const nomLu = (data.nom_groupe || (cacheLocal && cacheLocal.nom_groupe) || "Mon Groupe").trim();
         parametresApp = {
-          nom_groupe: data.nom_groupe || "Mon Groupe",
+          nom_groupe: nomLu,
           code_keyuser: (data.code_keyuser || (cacheLocal && cacheLocal.code_keyuser) || DEFAULT_KEYUSER_CODE).trim(),
           options_presence: Array.isArray(data.options_presence) && data.options_presence.length ? data.options_presence : ["Oui", "Non", "Peut-être"],
           options_accueil: Array.isArray(data.options_accueil) && data.options_accueil.length ? data.options_accueil : ["Oui", "Non", "Peut-être"],
@@ -752,7 +766,15 @@
           whatsapp_cible: data.whatsapp_cible ?? (cacheLocal ? (cacheLocal.whatsapp_cible || "") : ""),
           whatsapp_modele: data.whatsapp_modele || (cacheLocal && cacheLocal.whatsapp_modele) || DEFAULT_WA_TEMPLATE
         };
+        ecrireCacheLocalConfig({
+          nom_groupe: parametresApp.nom_groupe,
+          code_keyuser: parametresApp.code_keyuser,
+          whatsapp_actif: parametresApp.whatsapp_actif,
+          whatsapp_cible: parametresApp.whatsapp_cible,
+          whatsapp_modele: parametresApp.whatsapp_modele
+        });
       } else if (cacheLocal) {
+        if (cacheLocal.nom_groupe) parametresApp.nom_groupe = String(cacheLocal.nom_groupe).trim();
         parametresApp.code_keyuser = (cacheLocal.code_keyuser || DEFAULT_KEYUSER_CODE).trim();
         parametresApp.whatsapp_actif = Boolean(cacheLocal.whatsapp_actif);
         parametresApp.whatsapp_cible = cacheLocal.whatsapp_cible || "";
@@ -2133,6 +2155,7 @@
       }
 
       ecrireCacheLocalConfig({
+        nom_groupe: nomGroupe,
         code_keyuser: codeKeyuser,
         whatsapp_actif: waActif,
         whatsapp_cible: waCible,
@@ -2269,8 +2292,10 @@
     }
 
     function codeKeyUserValide(saisie) {
+      const propre = String(saisie || "").trim();
+      if (!propre) return false;
       const attendu = (parametresApp.code_keyuser || DEFAULT_KEYUSER_CODE).trim();
-      return String(saisie || "").trim() === attendu;
+      return propre === attendu || propre.toLowerCase() === attendu.toLowerCase();
     }
 
     async function activerDeblocageKeyUser(prenom = "") {
@@ -2296,13 +2321,21 @@
       const feedbackEl = document.getElementById("keyuser-code-feedback");
 
       if (!codeKeyUserValide(codeSaisi)) {
+        try { await chargerParametres(); } catch (_) {}
+      }
+
+      if (!codeKeyUserValide(codeSaisi)) {
         feedbackEl.textContent = "Code KeyUser incorrect.";
         return;
       }
 
       safeSetItem(STORAGE_KEYUSER_CODE_KEY, codeSaisi);
       document.getElementById("keyuser-code-input").value = "";
-      await activerDeblocageKeyUser(prenomSaisi);
+      try {
+        await activerDeblocageKeyUser(prenomSaisi);
+      } catch (err) {
+        feedbackEl.textContent = "Erreur lors du déblocage : " + (err && err.message ? err.message : String(err));
+      }
     });
 
     document.getElementById("btn-lock-keyuser").addEventListener("click", async () => {
