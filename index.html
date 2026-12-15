@@ -1558,10 +1558,15 @@
       const conteneur = document.getElementById("keyuser-jours-liste");
       const acteurId = getIdActeurKeyUser();
 
-      const { data: jours } = await supabaseClient
+      const { data: jours, error: errJours } = await supabaseClient
         .from("jours_disponibilite")
         .select("id, date_jour, libelle, decidee")
         .order("date_jour", { ascending: true });
+
+      if (errJours) {
+        conteneur.innerHTML = `<div class="card"><p class="status">Erreur lecture des dates : ${echapperHtml(errJours.message)}</p></div>`;
+        return;
+      }
 
       const { data: mesDispos } = await supabaseClient
         .from("disponibilites_sub_admin")
@@ -1571,9 +1576,17 @@
       const defPres = parametresApp.options_presence[0] || "Oui";
       const defAcc = parametresApp.options_accueil[0] || "Oui";
 
-      conteneur.innerHTML = (!jours || jours.length === 0)
-        ? '<div class="card"><p class="status">Aucune date proposée pour le moment.</p></div>'
-        : "";
+      if (!jours || jours.length === 0) {
+        if (roleUtilisateur === "admin" && !chargerPageKeyUser._autoGenTried) {
+          chargerPageKeyUser._autoGenTried = true;
+          await genererSamedisDeuxMois(true);
+          return chargerPageKeyUser();
+        }
+        conteneur.innerHTML = '<div class="card"><p class="status">Aucune date proposée pour le moment. Connectez-vous en Admin pour générer les samedis ou ajouter une date.</p></div>';
+        return;
+      }
+      chargerPageKeyUser._autoGenTried = false;
+      conteneur.innerHTML = "";
 
       (jours || []).forEach((j) => {
         const existant = (mesDispos || []).find((d) => d.jour_id === j.id) || { presence: defPres, accueil_foyer: defAcc };
