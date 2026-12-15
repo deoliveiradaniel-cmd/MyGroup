@@ -592,10 +592,7 @@
     const SUPABASE_ANON_KEY = "sb_publishable_QhH_7_OcqF5SDpHn2Qi6TA_uyQPhqhd";
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const DEFAULT_WA_TEMPLATE = "📅 *{titre}* ({groupe})
-🗓️ {date}
-📍 {lieu}
-{description}";
+    const DEFAULT_WA_TEMPLATE = "📅 *{titre}* ({groupe})\n🗓️ {date}\n📍 {lieu}\n{description}";
     const DEFAULT_KEYUSER_CODE = "KEYUSER2026";
     const STORAGE_KEYUSER_CODE_KEY = "groupe_keyuser_code_debloque";
     const STORAGE_KEYUSER_NAME_KEY = "groupe_keyuser_nom";
@@ -744,10 +741,7 @@
         .replaceAll("{lieu}", lieu || "Lieu à préciser")
         .replaceAll("{description}", description || "")
         .replaceAll("{groupe}", parametresApp.nom_groupe || "Mon Groupe")
-        .replace(/
-{3,}/g, "
-
-")
+        .replace(/\n{3,}/g, "\n\n")
         .trim();
 
       const cible = (parametresApp.whatsapp_cible || "").trim();
